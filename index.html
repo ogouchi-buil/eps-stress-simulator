@@ -134,8 +134,8 @@ function calculate(){
  [1,2].forEach(i=>{
    const z=n("z"+i);
    const deadInside=round(dead+grade.unit*z,3);
-   const bInside=round(Be+2*z*Math.tan(epsTheta*Math.PI/180),3);
-   const lInside=round(Le+2*z*Math.tan(epsTheta*Math.PI/180),3);
+   const bInside=Be+2*z*Math.tan(epsTheta*Math.PI/180);
+   const lInside=Le+2*z*Math.tan(epsTheta*Math.PI/180);
    const liveInside=round(liveLoad/(bInside*lInside),3);
    const total=round(deadInside+liveInside,3);
    const ok=total<=allowable;
