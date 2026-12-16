@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EPS部材応力シミュレーター</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#182230;background:#f3f6fa;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0}header{background:#173b5e;color:#fff;padding:22px max(18px,calc((100% - 1180px)/2))}
+header h1{font-size:clamp(21px,3vw,30px);margin:0 0 6px}header p{margin:0;color:#dce9f4;font-size:14px}
+main{max-width:1180px;margin:22px auto;padding:0 16px 40px;display:grid;gap:18px}
+.panel{background:#fff;border:1px solid #dce4ed;border-radius:14px;padding:18px;box-shadow:0 3px 14px #1a36500a}
+h2{font-size:18px;margin:0 0 14px;color:#173b5e}h3{font-size:15px;margin:18px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}.field label{font-size:12px;color:#536273}
+input,select{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:9px 10px;font:inherit;background:#fff;color:#182230}
+input:focus,select:focus{outline:2px solid #9bc6ed;border-color:#4389c5}
+.unit{font-size:11px;color:#718096}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 6px;border-bottom:1px solid #e8edf3;text-align:left}th{color:#536273;font-weight:600}td input{min-width:70px}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.metric{background:#f4f8fc;border-radius:10px;padding:13px}.metric small{display:block;color:#607286;font-size:12px}.metric strong{display:block;font-size:clamp(19px,3vw,26px);margin-top:5px;color:#173b5e;font-variant-numeric:tabular-nums}.metric em{font-style:normal;font-size:12px;color:#607286}
+.diagram-wrap{overflow:hidden;background:#f8fbfe;border-radius:10px;border:1px solid #e4ebf2;padding:8px}
+svg{display:block;width:100%;height:auto;max-height:360px}
+.result{padding:12px;border-radius:10px;background:#f4f8fc;margin-top:12px;font-size:14px}
+.status{font-weight:700}.pass{color:#18794e}.fail{color:#b42318}
+.note{font-size:12px;line-height:1.65;color:#64748b}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{border:0;background:#173b5e;color:white;padding:9px 14px;border-radius:8px;font:inherit;cursor:pointer}button.secondary{background:#e8eef5;color:#173b5e}
+footer{font-size:12px;color:#64748b;text-align:center;padding:12px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{grid-template-columns:1fr 1fr}.metrics .metric:last-child{grid-column:1/-1}}
+@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}.panel{padding:14px}th,td{padding:6px 3px;font-size:12px}}
+</style>
+</head>
+<body>
+<header><h1>EPS部材応力シミュレーター</h1><p>車道EPSグレード計算書をもとにしたブラウザ試作版</p></header>
+<main>
+<section class="panel">
+<h2>1. 計算条件</h2>
+<div class="grid">
+<div class="field"><label for="wheelClass">輪荷重モデル（T-）</label><input id="wheelClass" type="number" min="1" step="1" value="20"></div>
+<div class="field"><label for="wheelFactor">輪荷重係数</label><input id="wheelFactor" type="number" min="0" step="0.01" value="0.4"><span class="unit">通常：0.4／特殊：係数を入力</span></div>
+<div class="field"><label for="impact">衝撃係数 i</label><input id="impact" type="number" min="0" step="0.01" value="0.3"></div>
+<div class="field"><label for="dispersion">舗装内分散角 θ</label><input id="dispersion" type="number" min="1" max="89" step="1" value="30"><span class="unit">度</span></div>
+<div class="field"><label for="contactLength">車輪接地長 L</label><input id="contactLength" type="number" min="0.001" step="0.01" value="0.2"><span class="unit">m</span></div>
+<div class="field"><label for="contactWidth">車輪輪帯幅 B</label><input id="contactWidth" type="number" min="0.001" step="0.01" value="0.5"><span class="unit">m</span></div>
+<div class="field"><label for="epsAngle">EPS内分散角 θ'</label><input id="epsAngle" type="number" min="1" max="89" step="1" value="30"><span class="unit">度</span></div>
+<div class="field"><label for="grade">照査するEPSグレード</label><select id="grade">
+<option value="D-12">D-12</option><option value="D-16">D-16</option><option value="D-20">D-20</option><option value="D-25">D-25</option><option value="D-30" selected>D-30</option><option value="DX-24">DX-24</option><option value="DX-24H">DX-24H</option><option value="DX-29">DX-29</option><option value="DX-35">DX-35</option>
+</select></div>
+<div class="field"><label for="shortTerm">短期荷重の考慮</label><select id="shortTerm"><option value="1">考慮しない（×1.0）</option><option value="1.5">考慮する（×1.5）</option></select></div>
+</div>
+<h3>舗装構成（道路部）</h3>
+<table><thead><tr><th>項目</th><th>γ（tf/m³）</th><th>厚さ h（m）</th></tr></thead><tbody>
+<tr><td>透水性インター</td><td><input id="gamma1" type="number" step="0.01" value="2.1"></td><td><input id="thick1" type="number" step="0.01" value="0.06"></td></tr>
+<tr><td>湿潤砂</td><td><input id="gamma2" type="number" step="0.01" value="2.0"></td><td><input id="thick2" type="number" step="0.01" value="0.02"></td></tr>
+<tr><td>その他の層</td><td><input id="gamma3" type="number" step="0.01" value="0"></td><td><input id="thick3" type="number" step="0.01" value="0"></td></tr>
+</tbody></table>
+<p class="note">この試作版の初期条件は、Excelの入力例（T-20、透水性インター0.06m、湿潤砂0.02m、衝撃係数0.3、接地長0.2m、輪帯幅0.5m）に合わせています。荷重係数・分散角などは変更できます。</p>
+</section>
+
+<section class="panel">
+<h2>2. 応力計算結果</h2>
+<div class="metrics">
+<div class="metric"><small>舗装厚（EPS上端まで）</small><strong id="depthOut">0.080</strong><em>m</em></div>
+<div class="metric"><small>上載荷重による応力 σz1</small><strong id="deadOut">1.630</strong><em>kN/m²</em></div>
+<div class="metric"><small>EPS上端の合計応力 σz</small><strong id="topOut">603.259</strong><em>kN/m²</em></div>
+</div>
+<h3>EPS内部の任意深さ</h3>
+<table><thead><tr><th>位置</th><th>深さ</th><th>上載応力 σz1'</th><th>輪荷重応力 σz2'</th><th>合計応力 σz'</th><th>許容応力との比較</th></tr></thead>
+<tbody>
+<tr><td>①</td><td><input id="z1" type="number" min="0" step="0.01" value="0.08"></td><td id="dead1">—</td><td id="live1">—</td><td id="total1">—</td><td id="check1">—</td></tr>
+<tr><td>②</td><td><input id="z2" type="number" min="0" step="0.01" value="0.20"></td><td id="dead2">—</td><td id="live2">—</td><td id="total2">—</td><td id="check2">—</td></tr>
+</tbody></table>
+<div class="result" id="gradeResult">計算結果を表示しています。</div>
+<p class="note">EPS内部の上載応力には、舗装上載応力に選択グレードの単位体積重量×深さを加算しています。許容圧縮応力はExcelの「設計諸数値の設定（種類）」シート記載値を使用し、短期荷重を考慮する場合は1.5倍します。</p>
+</section>
+
+<section class="panel">
+<h2>3. 荷重分散イメージ</h2>
+<div class="diagram-wrap">
+<svg viewBox="0 0 760 330" role="img" aria-label="舗装からEPS内部へ荷重が分散する断面イメージ">
+<rect x="0" y="0" width="760" height="330" fill="#f8fbfe"/>
+<rect x="30" y="58" width="700" height="28" rx="3" fill="#b8c4ce"/><text x="42" y="77" font-size="13" fill="#24384a">舗装構成</text>
+<rect x="30" y="86" width="700" height="222" fill="#f2e7d2"/><text x="42" y="111" font-size="14" fill="#654f35" font-weight="600">EPS部材</text>
+<rect x="320" y="35" width="120" height="23" rx="5" fill="#34495e"/><text x="380" y="51" text-anchor="middle" font-size="12" fill="white">輪荷重 P</text>
+<path id="dispersionShape" d="M320 58 L440 58 L500 86 L260 86 Z" fill="#f4a340" opacity=".35" stroke="#d77b18" stroke-width="2"/>
+<path d="M260 86 L500 86 L560 308 L200 308 Z" fill="#f4a340" opacity=".12" stroke="#d77b18" stroke-dasharray="6 5" stroke-width="1.5"/>
+<line x1="30" y1="86" x2="730" y2="86" stroke="#5c6b78" stroke-width="2"/>
+<line x1="30" y1="150" x2="730" y2="150" stroke="#c9b99c" stroke-dasharray="5 4"/>
+<line x1="30" y1="250" x2="730" y2="250" stroke="#c9b99c" stroke-dasharray="5 4"/>
+<text x="45" y="143" font-size="12" fill="#715c40">EPS内部 ①</text><text x="45" y="243" font-size="12" fill="#715c40">EPS内部 ②</text>
+<text id="diagramTop" x="540" y="112" font-size="12" fill="#8a4b08">σz = — kN/m²</text>
+<text id="diagramOne" x="540" y="176" font-size="12" fill="#8a4b08">σz'① = — kN/m²</text>
+<text id="diagramTwo" x="540" y="276" font-size="12" fill="#8a4b08">σz'② = — kN/m²</text>
+<path d="M380 58 L380 86" stroke="#d97706" stroke-width="2.5"/><path d="M374 79 L380 87 L386 79" fill="none" stroke="#d97706" stroke-width="2"/>
+</svg>
+</div>
+<p class="note">図は荷重の広がり方を示す模式図です。実際の分散幅・応力値は上の入力値から計算しています。</p>
+<div class="actions"><button id="resetBtn" class="secondary" type="button">初期値に戻す</button><button id="printBtn" type="button">計算結果を印刷</button></div>
+</section>
+<section class="panel">
+<h2>計算式（この試作版で実装した範囲）</h2>
+<p><strong>舗装上載応力：</strong> σz1 = Σ(γ × h) × 9.80665</p>
+<p><strong>EPS上端の輪荷重応力：</strong> σz2 = P(1+i) / {(B+2Z tanθ)(L+2Z tanθ)}</p>
+<p><strong>EPS内部の輪荷重応力：</strong> σz2' = P(1+i) / {(Be+2z tanθ')(Le+2z tanθ')}</p>
+<p class="note">単位は kN/m²。輪荷重PはT荷重×輪荷重係数×10としてkN換算し、Excelの初期条件に合わせています。分散後の寸法はExcelと同様に0.001m単位で丸めています。</p>
+</section>
+<footer>試作版 — 設計実務で使用する前に、全条件で元Excelとの照合・検証が必要です。</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const grades = {
+ "D-12":{unit:0.12,allow:20},"D-16":{unit:0.16,allow:35},"D-20":{unit:0.20,allow:50},
+ "D-25":{unit:0.25,allow:70},"D-30":{unit:0.30,allow:90},"DX-24":{unit:0.24,allow:60},
+ "DX-24H":{unit:0.24,allow:100},"DX-29":{unit:0.29,allow:140},"DX-35":{unit:0.35,allow:200}
+};
+const n=id=>Number($(id).value);
+const round=(x,d=3)=>Math.round((x+Number.EPSILON)*10**d)/10**d;
+const fmt=x=>Number.isFinite(x)?x.toFixed(3):"—";
+function calculate(){
+ const wheel=n("wheelClass"), factor=n("wheelFactor"), impact=n("impact");
+ const L=n("contactLength"), B=n("contactWidth"), theta=n("dispersion"), epsTheta=n("epsAngle");
+ const layers=[1,2,3].map(i=>n("gamma"+i)*n("thick"+i));
+ const zRoad=n("thick1")+n("thick2")+n("thick3");
+ const dead=round(layers.reduce((a,b)=>a+b,0)*9.80665,2);
+ const P=wheel*factor*10;
+ const liveLoad=P*(1+impact);
+ const Be=round(B+2*zRoad*Math.tan(theta*Math.PI/180),3);
+ const Le=round(L+2*zRoad*Math.tan(theta*Math.PI/180),3);
+ const liveTop=round(liveLoad/(Be*Le),3);
+ const totalTop=round(dead+liveTop,3);
+ const grade=grades[$("grade").value], allowable=grade.allow*n("shortTerm");
+ $("depthOut").textContent=fmt(zRoad);$("deadOut").textContent=fmt(dead);$("topOut").textContent=fmt(totalTop);
+ const results=[];
+ [1,2].forEach(i=>{
+   const z=n("z"+i);
+   const deadInside=round(dead+grade.unit*z,3);
+   const bInside=round(Be+2*z*Math.tan(epsTheta*Math.PI/180),3);
+   const lInside=round(Le+2*z*Math.tan(epsTheta*Math.PI/180),3);
+   const liveInside=round(liveLoad/(bInside*lInside),3);
+   const total=round(deadInside+liveInside,3);
+   const ok=total<=allowable;
+   $("dead"+i).textContent=fmt(deadInside);
+   $("live"+i).textContent=fmt(liveInside);
+   $("total"+i).textContent=fmt(total);
+   $("check"+i).innerHTML='<span class="status '+(ok?'pass':'fail')+'">'+(ok?'OK':'超過')+'</span>';
+   results.push({z,total,ok});
+ });
+ $("gradeResult").innerHTML='<strong>'+ $("grade").value +'</strong> の許容圧縮応力：'+fmt(allowable)+' kN/m²（基準値 '+grade.allow+' × '+n("shortTerm")+'）<br>照査結果：'+(results.every(r=>r.ok)?'<span class="pass status">入力した内部深さでは許容応力以内</span>':'<span class="fail status">少なくとも1点で許容応力を超過</span>');
+ $("diagramTop").textContent='σz = '+fmt(totalTop)+' kN/m²';
+ $("diagramOne").textContent='σz\'① = '+fmt(results[0].total)+' kN/m²';
+ $("diagramTwo").textContent='σz\'② = '+fmt(results[1].total)+' kN/m²';
+ const scale=Math.min(1.8,Math.max(.6,Be/.592));
+ $("dispersionShape").setAttribute("d",`M${380-60*scale} 58 L${380+60*scale} 58 L${380+120*scale} 86 L${380-120*scale} 86 Z`);
+}
+document.querySelectorAll("input,select").forEach(el=>el.addEventListener("input",calculate));
+$("resetBtn").addEventListener("click",()=>location.reload());
+$("printBtn").addEventListener("click",()=>window.print());
+calculate();
+</script>
+</body></html>
