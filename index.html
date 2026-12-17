@@ -172,8 +172,8 @@ function makeDiagram(){
  const angle=theta*Math.PI/180, spreadL=L+2*H*Math.tan(angle), spreadB=B+2*H*Math.tan(angle);
  const y0=76, xCenter=340, topHalf=Math.max(12,Math.min(65,L*110)), bottomHalf=Math.max(topHalf,Math.min(245,spreadL*110));
  const targetHeight=turf?120:175;
- let svg='<svg viewBox="0 0 680 420" role="img" aria-label="舗装各層と輪荷重の分散モデル図"><defs><marker id="arr" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#111" stroke-width="1.4"/></marker></defs><rect width="680" height="420" rx="8" fill="#fff"/>';
- svg+='<text x="340" y="24" text-anchor="middle" font-size="14" fill="#405267">活荷重モデル図（断面模式図）</text>';
+ let svg='<svg viewBox="0 0 680 360" role="img" aria-label="舗装各層と輪荷重の分散モデル図"><defs><marker id="arr" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#111" stroke-width="1.4"/></marker></defs><rect width="680" height="360" rx="8" fill="#fff"/>';
+ svg+='<text x="340" y="24" text-anchor="middle" font-size="14" fill="#111">活荷重モデル図（断面模式図）</text>';
  svg+='<rect x="'+(xCenter-topHalf)+'" y="42" width="'+(2*topHalf)+'" height="24" rx="4" fill="#fff" stroke="#111"/><text x="340" y="58" text-anchor="middle" font-size="12" fill="#111">輪荷重 P = '+fmt(P)+' kN</text>';
  svg+='<path d="M340 67 L340 82" stroke="#111" stroke-width="3" marker-end="url(#arr)"/>';
  const totalH=layers.reduce((v,x)=>v+x.h,0);
@@ -184,7 +184,7 @@ function makeDiagram(){
   if(hpx<=0)return;
   const color="#fff";
   svg+='<rect x="58" y="'+y.toFixed(1)+'" width="564" height="'+hpx.toFixed(1)+'" fill="'+color+'" stroke="#111"/>';
-  if(hpx>=18) svg+='<text x="340" y="'+(y+hpx/2+4).toFixed(1)+'" text-anchor="middle" font-size="12" fill="#273849">'+layer.name+'　'+Math.round(layer.h*1000)+' mm</text>';
+  if(hpx>=18) svg+='<text x="340" y="'+(y+hpx/2+4).toFixed(1)+'" text-anchor="middle" font-size="12" fill="#111">'+layer.name+'　'+Math.round(layer.h*1000)+' mm</text>';
   y+=hpx;
  });
  const bottomY=y0+drawHeight, half0=topHalf, half1=bottomHalf;
@@ -199,14 +199,14 @@ function makeDiagram(){
    const bz=spreadB+2*z*Math.tan(epsAngle), lz=spreadL+2*z*Math.tan(epsAngle);
    if(yy<bottomY+targetHeight-5){
     svg+='<line x1="72" y1="'+yy+'" x2="608" y2="'+yy+'" stroke="#111" stroke-width="1.5" stroke-dasharray="4 4"/>';
-    svg+='<text x="82" y="'+(yy-4)+'" font-size="10" fill="#57452d">内部'+(i+1)+' Z′='+Math.round(z*1000)+'mm　B='+fmt(bz)+'m / L='+fmt(lz)+'m</text>';
+    svg+='<text x="82" y="'+(yy-4)+'" font-size="10" fill="#111">内部'+(i+1)+' Z′='+Math.round(z*1000)+'mm　B='+fmt(bz)+'m / L='+fmt(lz)+'m</text>';
    }
   });
  }
- svg+='<text x="340" y="'+(turf?bottomY+targetHeight/2+5:bottomY+20)+'" text-anchor="middle" font-size="17" font-weight="700" fill="#26384a">'+(turf?"土壌":"EPS")+'（照査対象）</text>';
- svg+='<text x="340" y="'+(bottomY+targetHeight-12)+'" text-anchor="middle" font-size="11" fill="#34495e">分散角 θ = '+theta+'°　／　EPS内部 θ′ = 20°</text>';
- svg+='<text x="70" y="405" font-size="12" fill="#607286">B = '+fmt(B)+' m　 L = '+fmt(L)+' m　舗装厚 Z = '+fmt(H)+' m</text>';
- svg+='<text x="610" y="405" text-anchor="end" font-size="12" fill="#607286">下端の分散幅：B '+fmt(spreadB)+' m / L '+fmt(spreadL)+' m</text></svg>';
+ svg+='<text x="340" y="'+(turf?bottomY+targetHeight/2+5:bottomY+20)+'" text-anchor="middle" font-size="17" font-weight="700" fill="#111">'+(turf?"土壌":"EPS")+'（照査対象）</text>';
+ svg+='<text x="340" y="'+(bottomY+targetHeight-12)+'" text-anchor="middle" font-size="11" fill="#111">分散角 θ = '+theta+'°　／　EPS内部 θ′ = 20°</text>';
+ svg+='<text x="70" y="345" font-size="12" fill="#111">B = '+fmt(B)+' m　 L = '+fmt(L)+' m　舗装厚 Z = '+fmt(H)+' m</text>';
+ svg+='<text x="610" y="405" text-anchor="end" font-size="12" fill="#111">下端の分散幅：B '+fmt(spreadB)+' m / L '+fmt(spreadL)+' m</text></svg>';
  $("diagram").innerHTML=svg;
  const names=layers.map(x=>x.name+" "+Math.round(x.h*1000)+"mm").join(" → ")||"なし";
  $("diagramText").innerHTML="<strong>今回の計算条件：</strong><br>輪荷重 P："+fmt(P)+" kN<br>衝撃係数 i："+fmt(n("impact"))+"<br>舗装・土層："+names+"<br>合計厚 Z："+fmt(H)+" m<br>分散角 θ："+theta+"°<br><br>図は入力した舗装・土層の厚さを反映し、照査対象の表示厚さとのバランスを調整した模式図です。";
