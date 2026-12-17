@@ -212,7 +212,7 @@ function makeDiagram(){
  svg+='<text x="610" y="405" text-anchor="end" font-size="12" fill="#111">下端の分散幅：B '+fmt(spreadB)+' m / L '+fmt(spreadL)+' m</text></svg>';
  $("diagram").innerHTML=svg;
  const names=layers.map(x=>x.name+" "+Math.round(x.h*1000)+"mm").join(" → ")||"なし";
- $("diagramText").innerHTML="<strong>今回の計算条件：</strong><br>輪荷重 P："+fmt(P)+" kN<br>衝撃係数 i："+fmt(n("impact"))+"<br>舗装・土層："+names+"<br>合計厚 Z："+fmt(H)+" m<br>各層の分散角："+layers.map(x=>x.name+" "+(x.angle??theta)+"°").join(" ／ ")<br><br>図は入力した舗装・土層の厚さを反映し、照査対象の表示厚さとのバランスを調整した模式図です。";
+ $("diagramText").innerHTML="<strong>今回の計算条件：</strong><br>輪荷重 P："+fmt(P)+" kN<br>衝撃係数 i："+fmt(n("impact"))+"<br>舗装・土層："+names+"<br>合計厚 Z："+fmt(H)+" m<br>各層の分散角："+layers.map(x=>x.name+" "+(x.angle??theta)+"°").join(" ／ ")+"<br><br>図は入力した舗装・土層の厚さを反映し、照査対象の表示厚さとのバランスを調整した模式図です。";
 }
 function calculate(){
  const turf=$("target").value==="turf";
@@ -286,8 +286,9 @@ function calculate(){
  makeDiagram();
 }
 function refresh(){updateVisibility();makeDiagram();calculate();}
-["target","load","slab","gradeRule","short","depthPreset","impact","width","length","slabH","manualP","soilC","soilPhi","soilGamma1","soilGamma2","footingB","embedment","footingShape","footingL","safetyFactor"].forEach(id=>$(id).addEventListener("change",refresh));
+["target","load","slab","gradeRule","short","depthPreset","impact","width","length","slabH","manualP","soilC","soilPhi","soilGamma1","soilGamma2","footingB","embedment","footingShape","footingL","safetyFactor"].forEach(id=>{ $(id).addEventListener("change",refresh); if($(id).tagName==="INPUT")$(id).addEventListener("input",refresh); });
 $("layerEditor").addEventListener("change",handleLayerEditor);
+$("layerEditor").addEventListener("input",handleLayerEditor);
 
 $("layerEditor").addEventListener("click",e=>{if(e.target.closest("button"))handleLayerEditor(e);});
 $("addLayer").addEventListener("click",()=>{layerRows.push({id:nextLayerId++,material:"sand",customName:"",gamma:1*TF_TO_KN,h:0,angle:30});renderLayerEditor();refresh();});
