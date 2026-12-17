@@ -68,7 +68,7 @@ function calculate(){
  if(rect){b0=Math.round((B+2*H*Math.tan(th))*1000)/1000;l0=Math.round((L+2*H*Math.tan(th))*1000)/1000;topLive=P*(1+impact)/(b0*l0)}else topLive=num("pressure");
  const type=$("targetType").value;
  const baseRows=[];
- [1,2,3].forEach(i=>{const z=num("z"+i);let live;if(rect){const bb=Math.round((b0+2*z*Math.tan(th2))*1000)/1000,ll=Math.round((l0+2*z*Math.tan(th2))*1000)/1000;live=P*(1+impact)/(bb*ll)}else live=num("pressure");baseRows.push({z,live})});
+ [1,2,3].forEach(i=>{const z=num("z"+i);let live;if(rect){const bb=b0+2*z*Math.tan(th2),ll=l0+2*z*Math.tan(th2);live=P*(1+impact)/(bb*ll)}else live=num("pressure");baseRows.push({z,live})});
  let allowable=null,pass=null,maxStress=0,selectedGrade=null,rows=[];
  if(type==="eps"){
    const factor=num("epsFactor");
