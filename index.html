@@ -101,32 +101,30 @@ const grades=[
 ];
 const TF_TO_KN=9.80665;
 const materials=[
-{id:"inter",group:"舗装構成",name:"透水性インター",tf:2.1},
-{id:"coarse",group:"舗装構成",name:"粗粒度アスコン",tf:2.3},
-{id:"asphalt",group:"舗装構成",name:"アスコン安定処理",tf:2.3},
-{id:"sand",group:"路盤",name:"湿潤砂",tf:2.0},
-{id:"spbase",group:"路盤",name:"SP",tf:1.0},
-{id:"frost",group:"路盤",name:"凍上抑制層",tf:2.0},
-{id:"backfill",group:"路盤",name:"埋め戻し材",tf:1.9},
-{id:"concrete",group:"床版",name:"床コンクリート",tf:2.3},
-{id:"spfill",group:"埋戻し",name:"SP",tf:2.0}
+{id:"inter",name:"透水性インター",tf:2.1},{id:"coarse",name:"粗粒度アスコン",tf:2.3},
+{id:"asphalt",name:"アスコン安定処理",tf:2.3},{id:"sand",name:"湿潤砂",tf:2.0},
+{id:"sp",name:"SP",tf:1.0},{id:"frost",name:"凍上抑制層",tf:2.0},
+{id:"backfill",name:"埋め戻し材",tf:1.9},{id:"concrete",name:"床コンクリート",tf:2.3},
+{id:"turf",name:"ターフ",tf:1.0},{id:"custom",name:"自由入力",tf:0}
 ];
 let nextLayerId=3;
-let layerRows=[{id:1,material:"inter",gamma:2.1*TF_TO_KN,h:.06},{id:2,material:"sand",gamma:2*TF_TO_KN,h:.02}];
+let layerRows=[{id:1,material:"inter",customName:"",gamma:2.1*TF_TO_KN,h:.06},{id:2,material:"sand",customName:"",gamma:2*TF_TO_KN,h:.02}];
 function materialById(id){return materials.find(m=>m.id===id)||materials[0];}
+function layerName(r){return r.material==="custom"?(r.customName||"任意材料"):materialById(r.material).name;}
 function renderLayerEditor(){
- const host=$("layerEditor"), groups=[...new Set(materials.map(m=>m.group))];
+ const host=$("layerEditor");
  host.innerHTML=layerRows.map((r,i)=>{
-  const opts=groups.map(g=>'<optgroup label="'+g+'">'+materials.filter(m=>m.group===g).map(m=>'<option value="'+m.id+'" '+(r.material===m.id?'selected':'')+'>'+m.name+'</option>').join('')+'</optgroup>').join('');
-  return '<div class="layer-row" data-id="'+r.id+'" style="display:grid;grid-template-columns:minmax(150px,2fr) minmax(130px,1fr) minmax(100px,1fr) auto;gap:8px;align-items:end;padding:10px;background:#f7f9fc;border:1px solid #e2e9f0;border-radius:9px;margin-top:8px">'+
+  const opts=materials.map(m=>'<option value="'+m.id+'" '+(r.material===m.id?'selected':'')+'>'+m.name+'</option>').join('');
+  return '<div class="layer-row" data-id="'+r.id+'" style="display:grid;grid-template-columns:minmax(130px,1.5fr) minmax(130px,1.5fr) minmax(120px,1fr) minmax(90px,1fr) auto;gap:8px;align-items:end;padding:10px;background:#f7f9fc;border:1px solid #e2e9f0;border-radius:9px;margin-top:8px">'+
   '<div class="field"><label>'+(i+1)+'層目：材料</label><select class="layer-material">'+opts+'</select></div>'+
+  '<div class="field"><label>材料名（自由入力）</label><input class="layer-custom-name" type="text" placeholder="自由入力を選択した場合に入力" value="'+(r.customName||'')+'"></div>'+
   '<div class="field"><label>単位体積重量 γ（kN/m³）</label><input class="layer-gamma" type="number" min="0" step="0.01" value="'+r.gamma.toFixed(3)+'"></div>'+
   '<div class="field"><label>厚さ h（mm）</label><input class="layer-thickness" type="number" min="0" step="1" value="'+Math.round(r.h*1000)+'"></div>'+
   '<div class="actions" style="margin:0;gap:4px"><button type="button" class="secondary move-up" title="上へ">↑</button><button type="button" class="secondary move-down" title="下へ">↓</button><button type="button" class="secondary delete-layer">削除</button></div></div>';
  }).join('');
 }
 function selectedLayers(){
- const a=layerRows.map(r=>({name:materialById(r.material).name,g:Number(r.gamma),h:Number(r.h)})).filter(x=>x.h>0);
+ const a=layerRows.map(r=>({name:layerName(r),g:Number(r.gamma),h:Number(r.h)})).filter(x=>x.h>0);
  if($("slab").value==="yes")a.unshift({name:"床コンクリート（床版）",g:23,h:n("slabH")});
  return a;
 }
@@ -134,8 +132,9 @@ function handleLayerEditor(e){
  const row=e.target.closest(".layer-row");if(!row)return;
  const id=Number(row.dataset.id),idx=layerRows.findIndex(x=>x.id===id);if(idx<0)return;
  if(e.type==="change"&&e.target.classList.contains("layer-material")){
-  const m=materialById(e.target.value);layerRows[idx].material=m.id;layerRows[idx].gamma=m.tf*TF_TO_KN;
+  const m=materialById(e.target.value);layerRows[idx].material=m.id;if(m.id!=="custom"){layerRows[idx].customName="";layerRows[idx].gamma=m.tf*TF_TO_KN;}
   const gammaInput=row.querySelector(".layer-gamma");if(gammaInput)gammaInput.value=layerRows[idx].gamma.toFixed(3);refresh();
+ }else if((e.type==="input"||e.type==="change")&&e.target.classList.contains("layer-custom-name")){layerRows[idx].customName=e.target.value;refresh();
  }else if((e.type==="input"||e.type==="change")&&e.target.classList.contains("layer-gamma")){
   layerRows[idx].gamma=Math.max(0,Number(e.target.value)||0);refresh();
  }else if((e.type==="input"||e.type==="change")&&e.target.classList.contains("layer-thickness")){
@@ -172,9 +171,9 @@ function makeDiagram(){
  const angle=theta*Math.PI/180, spreadL=L+2*H*Math.tan(angle), spreadB=B+2*H*Math.tan(angle);
  const y0=76, xCenter=340, topHalf=Math.max(12,Math.min(65,L*110)), bottomHalf=Math.max(topHalf,Math.min(245,spreadL*110));
  const targetHeight=turf?120:175;
- let svg='<svg viewBox="0 0 680 420" role="img" aria-label="舗装各層と輪荷重の分散モデル図"><defs><marker id="arr" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#2878b8" stroke-width="1.4"/></marker></defs><rect width="680" height="420" rx="8" fill="#f8fafc"/>';
+ let svg='<svg viewBox="0 0 680 420" role="img" aria-label="舗装各層と輪荷重の分散モデル図"><defs><marker id="arr" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#111" stroke-width="1.4"/></marker></defs><rect width="680" height="420" rx="8" fill="#f8fafc"/>';
  svg+='<text x="340" y="24" text-anchor="middle" font-size="14" fill="#405267">活荷重モデル図（断面模式図）</text>';
- svg+='<rect x="'+(xCenter-topHalf)+'" y="42" width="'+(2*topHalf)+'" height="24" rx="4" fill="#34495e"/><text x="340" y="58" text-anchor="middle" font-size="12" fill="#fff">輪荷重 P = '+fmt(P)+' kN</text>';
+ svg+='<rect x="'+(xCenter-topHalf)+'" y="42" width="'+(2*topHalf)+'" height="24" rx="4" fill="#fff"/><text x="340" y="58" text-anchor="middle" font-size="12" fill="#fff">輪荷重 P = '+fmt(P)+' kN</text>';
  svg+='<path d="M340 67 L340 82" stroke="#2878b8" stroke-width="3" marker-end="url(#arr)"/>';
  const totalH=layers.reduce((v,x)=>v+x.h,0);
  const drawHeight=Math.min(150,Math.max(50,totalH*1000*.75));
@@ -182,23 +181,23 @@ function makeDiagram(){
  layers.forEach((layer,i)=>{
   const hpx=totalH>0?drawHeight*layer.h/totalH:0;
   if(hpx<=0)return;
-  const color=layer.name.includes("コンクリート")?"#aeb8c2":(i%2===0?"#d8c39c":"#b8c9d8");
-  svg+='<rect x="58" y="'+y.toFixed(1)+'" width="564" height="'+hpx.toFixed(1)+'" fill="'+color+'" stroke="#8291a0"/>';
+  const color="#fff";
+  svg+='<rect x="58" y="'+y.toFixed(1)+'" width="564" height="'+hpx.toFixed(1)+'" fill="'+color+'" stroke="#111"/>';
   if(hpx>=18) svg+='<text x="340" y="'+(y+hpx/2+4).toFixed(1)+'" text-anchor="middle" font-size="12" fill="#273849">'+layer.name+'　'+Math.round(layer.h*1000)+' mm</text>';
   y+=hpx;
  });
  const bottomY=y0+drawHeight, half0=topHalf, half1=bottomHalf;
  svg+='<path d="M'+(340-half0)+' '+y0+' L'+(340-half1)+' '+bottomY+' M'+(340+half0)+' '+y0+' L'+(340+half1)+' '+bottomY+'" fill="none" stroke="#2878b8" stroke-width="2.5" stroke-dasharray="7 5"/>';
  svg+='<path d="M340 '+(bottomY-2)+' L340 '+(bottomY+20)+'" stroke="#2878b8" stroke-width="3" marker-end="url(#arr)"/>';
- svg+='<rect x="58" y="'+bottomY+'" width="564" height="'+targetHeight+'" fill="'+(turf?"#9bbd83":"#d6b77e")+'" stroke="#8b795c"/>';
+ svg+='<rect x="58" y="'+bottomY+'" width="564" height="'+targetHeight+'" fill="'+(turf?"#9bbd83":"#d6b77e")+'" stroke="#111"/>';
  if(!turf){
   const depths=$("depthPreset").value==="shallow"?[.05,.1]:$("depthPreset").value==="deep"?[.15,.3]:[.08,.2];
-  const epsAngle=30*Math.PI/180;
+  const epsAngle=20*Math.PI/180;
   depths.forEach((z,i)=>{
    const yy=bottomY+z*500;
    const bz=spreadB+2*z*Math.tan(epsAngle), lz=spreadL+2*z*Math.tan(epsAngle);
    if(yy<bottomY+targetHeight-5){
-    svg+='<line x1="72" y1="'+yy+'" x2="608" y2="'+yy+'" stroke="#8b6535" stroke-width="1.5" stroke-dasharray="4 4"/>';
+    svg+='<line x1="72" y1="'+yy+'" x2="608" y2="'+yy+'" stroke="#111" stroke-width="1.5" stroke-dasharray="4 4"/>';
     svg+='<text x="82" y="'+(yy-4)+'" font-size="10" fill="#57452d">内部'+(i+1)+' Z′='+Math.round(z*1000)+'mm　B='+fmt(bz)+'m / L='+fmt(lz)+'m</text>';
    }
   });
@@ -286,7 +285,7 @@ function refresh(){updateVisibility();makeDiagram();calculate();}
 $("layerEditor").addEventListener("change",handleLayerEditor);
 $("layerEditor").addEventListener("input",handleLayerEditor);
 $("layerEditor").addEventListener("click",e=>{if(e.target.closest("button"))handleLayerEditor(e);});
-$("addLayer").addEventListener("click",()=>{layerRows.push({id:nextLayerId++,material:"sand",gamma:2*TF_TO_KN,h:0});renderLayerEditor();refresh();});
+$("addLayer").addEventListener("click",()=>{layerRows.push({id:nextLayerId++,material:"sand",customName:"",gamma:1*TF_TO_KN,h:0});renderLayerEditor();refresh();});
 $("calculate").addEventListener("click",calculate);
 $("print").addEventListener("click",()=>window.print());
 renderLayerEditor();
