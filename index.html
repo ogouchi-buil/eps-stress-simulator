@@ -111,7 +111,8 @@ function updateVisibility(){
 }
 function makeDiagram(){
  const turf=$("target").value==="turf";
- const layers=selectedLayers();
+ const allLayers=selectedLayers();
+ const layers=allLayers.filter(x=>x.name!=="コンクリート床版");
  const slab=$("slab").value==="yes";
  const angle=slab?45:30;
  const targetName=turf?"ターフ・地盤":"EPS・SP部材";
