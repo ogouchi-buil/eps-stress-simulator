@@ -42,13 +42,31 @@ let seq=3, layers=[newLayer(1,"pave",60),newLayer(2,"sand",20)];
 function newLayer(id,mat,h){let m=materials.find(x=>x.id===mat);return {id,mat,h,gamma:m.gamma,angle:mat==="eps"?20:30,depth:0,c:20.5,phi:36.8,g1:9.7,g2:9.7,fb:1,fl:1,df:0,F:1.5,shape:"square",allow:100,gradeRule:"normal"};}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function render(){
- $("layers").innerHTML=layers.map((l,i)=>{let m=materials.find(x=>x.id===l.mat),soil=m.type==="soil",eps=m.type==="eps";
- return '<div class="layer" data-id="'+l.id+'"><div class="layer-head"><div class="field"><label>'+(i+1)+'層目・材料</label><select class="mat">'+materials.map(x=>'<option value="'+x.id+'" '+(x.id===l.mat?'selected':'')+'>'+x.name+'</option>').join("")+'</select></div><div class="field"><label>厚さ（mm）</label><input class="h" type="number" min="0" value="'+l.h+'"></div><div class="field"><label>単位体積重量 γ（kN/m³）</label><input class="gamma" type="number" min="0" step=".01" value="'+fmt(l.gamma)+'"></div><div class="field"><label>分散角（°）</label><input class="angle" type="number" min="0" max="89" value="'+l.angle+'"></div><div class="actions"><button class="secondary up">↑</button><button class="secondary down">↓</button><button class="secondary del">削除</button></div></div>
- <div class="layer-details"><h3>照査位置・許容値</h3><div class="field"><label>追加照査深さ（層上面から mm・0なら上面のみ）</label><input class="depth" type="number" min="0" value="'+l.depth+'"></div>'+
- (soil?'<div class="field"><label>粘着力 c（kN/m²）</label><input class="c" type="number" min="0" step=".1" value="'+l.c+'"></div><div class="field"><label>内部摩擦角 φ（°）</label><input class="phi" type="number" min="0" max="50" step=".1" value="'+l.phi+'"></div><div class="field"><label>基礎幅 B（m）</label><input class="fb" type="number" min=".001" step=".01" value="'+l.fb+'"></div><div class="field"><label>基礎長 L（m）</label><input class="fl" type="number" min=".001" step=".01" value="'+l.fl+'"></div><div class="field"><label>基礎底面下 γ1（kN/m³）</label><input class="g1" type="number" min="0" step=".1" value="'+l.g1+'"></div><div class="field"><label>基礎底面上 γ2（kN/m³）</label><input class="g2" type="number" min="0" step=".1" value="'+l.g2+'"></div><div class="field"><label>根入れ Df（m）</label><input class="df" type="number" min="0" step=".01" value="'+l.df+'"></div><div class="field"><label>基礎形状</label><select class="shape"><option value="square" '+(l.shape==="square"?"selected":"")+'>正方形</option><option value="strip" '+(l.shape==="strip"?"selected":"")+'>帯状</option><option value="circular" '+(l.shape==="circular"?"selected":"")+'>円形</option><option value="rectangular" '+(l.shape==="rectangular"?"selected":"")+'>長方形</option></select></div><div class="field"><label>安全率 F</label><input class="F" type="number" min=".01" step=".1" value="'+l.F+'"></div>':
- eps?'<div class="field"><label>EPSグレード制約</label><select class="gradeRule"><option value="normal" '+(l.gradeRule==="normal"?"selected":"")+'>D-30を除外</option><option value="all">全グレード可</option><option value="noDX">DX-24を除外</option><option value="both">DX-24・D-30除外</option></select></div>':
- '<div class="field"><label>許容応力度（kN/m²）</label><input class="allow" type="number" min="0" step=".1" value="'+l.allow+'"></div>')+
- '</div></div>';}).join("");
+ $("layers").innerHTML=layers.map((l,i)=>{
+  const m=materials.find(x=>x.id===l.mat), soil=m.type==="soil", eps=m.type==="eps";
+  const matOptions=materials.map(x=>`<option value="${x.id}" ${x.id===l.mat?"selected":""}>${x.name}</option>`).join("");
+  let detail=`<div class="field"><label>追加照査深さ（層上面から mm・0なら上面のみ）</label><input class="depth" type="number" min="0" value="${l.depth}"></div>`;
+  if(soil) detail+=`
+   <div class="field"><label>粘着力 c（kN/m²）</label><input class="c" type="number" min="0" step=".1" value="${l.c}"></div>
+   <div class="field"><label>内部摩擦角 φ（°）</label><input class="phi" type="number" min="0" max="50" step=".1" value="${l.phi}"></div>
+   <div class="field"><label>基礎幅 B（m）</label><input class="fb" type="number" min=".001" step=".01" value="${l.fb}"></div>
+   <div class="field"><label>基礎長 L（m）</label><input class="fl" type="number" min=".001" step=".01" value="${l.fl}"></div>
+   <div class="field"><label>基礎底面下 γ1（kN/m³）</label><input class="g1" type="number" min="0" step=".1" value="${l.g1}"></div>
+   <div class="field"><label>基礎底面上 γ2（kN/m³）</label><input class="g2" type="number" min="0" step=".1" value="${l.g2}"></div>
+   <div class="field"><label>根入れ Df（m）</label><input class="df" type="number" min="0" step=".01" value="${l.df}"></div>
+   <div class="field"><label>基礎形状</label><select class="shape"><option value="square" ${l.shape==="square"?"selected":""}>正方形</option><option value="strip" ${l.shape==="strip"?"selected":""}>帯状</option><option value="circular" ${l.shape==="circular"?"selected":""}>円形</option><option value="rectangular" ${l.shape==="rectangular"?"selected":""}>長方形</option></select></div>
+   <div class="field"><label>安全率 F</label><input class="F" type="number" min=".01" step=".1" value="${l.F}"></div>`;
+  else if(eps) detail+=`<div class="field"><label>EPSグレード制約</label><select class="gradeRule"><option value="normal" ${l.gradeRule==="normal"?"selected":""}>D-30を除外</option><option value="all">全グレード可</option><option value="noDX">DX-24を除外</option><option value="both">DX-24・D-30除外</option></select></div>`;
+  else detail+=`<div class="field"><label>許容応力度（kN/m²）</label><input class="allow" type="number" min="0" step=".1" value="${l.allow}"></div>`;
+  return `<div class="layer" data-id="${l.id}">
+   <div class="layer-head">
+    <div class="field"><label>${i+1}層目・材料</label><select class="mat">${matOptions}</select></div>
+    <div class="field"><label>厚さ（mm）</label><input class="h" type="number" min="0" value="${l.h}"></div>
+    <div class="field"><label>単位体積重量 γ（kN/m³）</label><input class="gamma" type="number" min="0" step=".01" value="${fmt(l.gamma)}"></div>
+    <div class="field"><label>分散角（°）</label><input class="angle" type="number" min="0" max="89" value="${l.angle}"></div>
+    <div class="actions"><button class="secondary up" type="button">↑</button><button class="secondary down" type="button">↓</button><button class="secondary del" type="button">削除</button></div>
+   </div><div class="layer-details"><h3>照査位置・許容値</h3>${detail}</div></div>`;
+ }).join("");
 }
 function readLayer(el,l){const get=(c,old)=>{let e=el.querySelector("."+c);return e?Number(e.value):old;};l.mat=el.querySelector(".mat").value;l.h=get("h",l.h);l.gamma=get("gamma",l.gamma);l.angle=get("angle",l.angle);l.depth=get("depth",l.depth);
  ["c","phi","fb","fl","g1","g2","df","F","allow"].forEach(k=>l[k]=get(k,l[k]));let sh=el.querySelector(".shape");if(sh)l.shape=sh.value;let gr=el.querySelector(".gradeRule");if(gr)l.gradeRule=gr.value;
@@ -68,7 +86,7 @@ function calc(){
   let area=spreadB*spreadL,live=P*(1+impact)/area,over=dead;
   let checks=[{z:0,label:"上面"}];if(l.depth>0&&l.depth<l.h)checks.push({z:l.depth/1000,label:"任意深さ"});
   let allow=0,gradeName="—";
-  if(m.type==="soil"){try{allow=allowableSoil(l).qa;}catch(e){summary.push((i+1)+"層目："+e.message);}}
+  if(m.type==="soil"){try{allow=allowableSoil(l).qa;}catch(e){summary.push("土壌層："+e.message);}}
   if(m.type==="other")allow=l.allow;
   if(m.type==="eps"){
    let rule=l.gradeRule,eligible=grades.filter(g=>rule==="all"||!(rule==="normal"&&g.n==="D-30")&&!(rule==="noDX"&&g.n==="DX-24")&&!(rule==="both"&&(g.n==="DX-24"||g.n==="D-30")));
