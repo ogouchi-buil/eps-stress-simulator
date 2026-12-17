@@ -103,9 +103,9 @@ const TF_TO_KN=9.80665;
 const materials=[
 {id:"inter",name:"透水性インター",tf:2.1},{id:"coarse",name:"粗粒度アスコン",tf:2.3},
 {id:"asphalt",name:"アスコン安定処理",tf:2.3},{id:"sand",name:"湿潤砂",tf:2.0},
-{id:"sp",name:"SP",tf:1.0},{id:"frost",name:"凍上抑制層",tf:2.0},
-{id:"backfill",name:"埋め戻し材",tf:1.9},{id:"concrete",name:"床コンクリート",tf:2.3},
-{id:"turf",name:"ターフ",tf:1.0},{id:"custom",name:"自由入力",tf:0}
+{id:"frost",name:"凍上抑制層",tf:2.0},{id:"backfill",name:"埋め戻し材",tf:1.9},
+{id:"concrete",name:"床コンクリート",tf:2.3},{id:"sp",name:"SP",tf:1.0},
+{id:"turf",name:"ターフ",tf:1.0}
 ];
 let nextLayerId=3;
 let layerRows=[{id:1,material:"inter",customName:"",gamma:2.1*TF_TO_KN,h:.06},{id:2,material:"sand",customName:"",gamma:2*TF_TO_KN,h:.02}];
@@ -113,11 +113,13 @@ function materialById(id){return materials.find(m=>m.id===id)||materials[0];}
 function layerName(r){return r.material==="custom"?(r.customName||"任意材料"):materialById(r.material).name;}
 function renderLayerEditor(){
  const host=$("layerEditor");
+ let dl=document.getElementById("materialOptions");
+ if(!dl){dl=document.createElement("datalist");dl.id="materialOptions";host.appendChild(dl);}
+ dl.innerHTML=materials.map(m=>'<option value="'+m.name+'">').join("");
  host.innerHTML=layerRows.map((r,i)=>{
-  const opts=materials.map(m=>'<option value="'+m.id+'" '+(r.material===m.id?'selected':'')+'>'+m.name+'</option>').join('');
-  return '<div class="layer-row" data-id="'+r.id+'" style="display:grid;grid-template-columns:minmax(130px,1.5fr) minmax(130px,1.5fr) minmax(120px,1fr) minmax(90px,1fr) auto;gap:8px;align-items:end;padding:10px;background:#f7f9fc;border:1px solid #e2e9f0;border-radius:9px;margin-top:8px">'+
-  '<div class="field"><label>'+(i+1)+'層目：材料</label><select class="layer-material">'+opts+'</select></div>'+
-  '<div class="field"><label>材料名（自由入力）</label><input class="layer-custom-name" type="text" placeholder="自由入力を選択した場合に入力" value="'+(r.customName||'')+'"></div>'+
+  const shownName=r.material==="custom"?(r.customName||""):materialById(r.material).name;
+  return '<div class="layer-row" data-id="'+r.id+'" style="display:grid;grid-template-columns:minmax(180px,2fr) minmax(120px,1fr) minmax(90px,1fr) auto;gap:8px;align-items:end;padding:10px;background:#f7f9fc;border:1px solid #e2e9f0;border-radius:9px;margin-top:8px">'+
+  '<div class="field"><label>'+(i+1)+'層目：材料</label><input class="layer-material-name" type="text" list="materialOptions" autocomplete="off" placeholder="材料を選択、または直接入力" value="'+shownName+'"></div>'+
   '<div class="field"><label>単位体積重量 γ（kN/m³）</label><input class="layer-gamma" type="number" min="0" step="0.01" value="'+r.gamma.toFixed(3)+'"></div>'+
   '<div class="field"><label>厚さ h（mm）</label><input class="layer-thickness" type="number" min="0" step="1" value="'+Math.round(r.h*1000)+'"></div>'+
   '<div class="actions" style="margin:0;gap:4px"><button type="button" class="secondary move-up" title="上へ">↑</button><button type="button" class="secondary move-down" title="下へ">↓</button><button type="button" class="secondary delete-layer">削除</button></div></div>';
@@ -131,10 +133,11 @@ function selectedLayers(){
 function handleLayerEditor(e){
  const row=e.target.closest(".layer-row");if(!row)return;
  const id=Number(row.dataset.id),idx=layerRows.findIndex(x=>x.id===id);if(idx<0)return;
- if(e.type==="change"&&e.target.classList.contains("layer-material")){
-  const m=materialById(e.target.value);layerRows[idx].material=m.id;if(m.id!=="custom"){layerRows[idx].customName="";layerRows[idx].gamma=m.tf*TF_TO_KN;}
-  const gammaInput=row.querySelector(".layer-gamma");if(gammaInput)gammaInput.value=layerRows[idx].gamma.toFixed(3);refresh();
- }else if((e.type==="input"||e.type==="change")&&e.target.classList.contains("layer-custom-name")){layerRows[idx].customName=e.target.value;refresh();
+ if((e.type==="input"||e.type==="change")&&e.target.classList.contains("layer-material-name")){
+  const typed=e.target.value.trim(),m=materials.find(x=>x.name===typed);
+  if(m){layerRows[idx].material=m.id;layerRows[idx].customName="";layerRows[idx].gamma=m.tf*TF_TO_KN;const gi=row.querySelector(".layer-gamma");if(gi)gi.value=layerRows[idx].gamma.toFixed(3);}
+  else{layerRows[idx].material="custom";layerRows[idx].customName=typed;}
+  makeDiagram();calculate();
  }else if((e.type==="input"||e.type==="change")&&e.target.classList.contains("layer-gamma")){
   layerRows[idx].gamma=Math.max(0,Number(e.target.value)||0);refresh();
  }else if((e.type==="input"||e.type==="change")&&e.target.classList.contains("layer-thickness")){
