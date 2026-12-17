@@ -10,7 +10,7 @@
 <div class="field"><label for="targetType">照査対象</label><select id="targetType"><option value="eps">EPS</option><option value="soil">土壌・ターフ・植栽基盤</option><option value="custom">その他（許容応力度を直接入力）</option></select></div>
 <div class="field"><label for="material">対象材料・名称</label><input id="material" value="EPS"></div>
 <div class="field"><label for="model">荷重モデル</label><select id="model"><option value="rect">矩形接地荷重の深さ方向分散（EPS計算方式）</option><option value="uniform">均等分布荷重（簡易鉛直応力）</option></select></div>
-<div class="field"><label for="loadName">荷重名称</label><input id="loadName" value="輪荷重"></div>
+<div class="field"><label for="loadName">荷重名称</label><input id="loadName" value="輪荷重"></div><div class="field"><label for="targetUnitWeight">対象部材の単位体積重量 γm</label><input id="targetUnitWeight" type="number" min="0" step="0.01" value="0"><span class="unit">kN/m³（EPSはグレード別に自動反映）</span></div>
 <div class="field rect"><label for="loadP">荷重 P</label><input id="loadP" type="number" min="0" step="0.1" value="80"><span class="unit">kN</span></div>
 <div class="field rect"><label for="impact">衝撃係数 i</label><input id="impact" type="number" min="0" step="0.01" value="0.3"></div>
 <div class="field rect"><label for="width">接地幅 B</label><input id="width" type="number" min="0.001" step="0.01" value="0.5"><span class="unit">m</span></div>
@@ -54,7 +54,7 @@
 <div class="actions"><button id="print" type="button">計算結果を印刷</button></div></section><footer>応力計算ソフト — 試作版</footer></main>
 <script>
 const $=id=>document.getElementById(id), num=id=>Number($(id).value), fmt=x=>Number.isFinite(x)?x.toFixed(2):"—";
-const epsGrades=[["D-12",20],["D-16",35],["D-20",50],["DX-24",60],["D-25",70],["D-30",90],["DX-24H",100],["DX-29",140],["DX-35",200]];
+const epsGrades=[["D-12",20,.12],["D-16",35,.16],["D-20",50,.20],["DX-24",60,.24],["D-25",70,.25],["D-30",90,.30],["DX-24H",100,.24],["DX-29",140,.29],["DX-35",200,.35]];
 const initialLayers=[["舗装・表層",10,0.075]];
 function addLayer(name="",gamma=0,h=0){const tr=document.createElement("tr");tr.innerHTML='<td><input class="lname" aria-label="層名称"></td><td><input class="lgamma" type="number" min="0" step="0.01"></td><td><input class="lh" type="number" min="0" step="0.001"></td><td><button type="button" class="secondary remove">削除</button></td>';tr.querySelector(".lname").value=name;tr.querySelector(".lgamma").value=gamma;tr.querySelector(".lh").value=h;tr.querySelectorAll("input").forEach(x=>x.addEventListener("input",calculate));tr.querySelector(".remove").addEventListener("click",()=>{tr.remove();calculate()});$("layers").appendChild(tr);calculate()}
 function layers(){return [...$("layers").querySelectorAll("tr")].map(r=>({g:Number(r.querySelector(".lgamma").value)||0,h:Number(r.querySelector(".lh").value)||0}))}
@@ -65,26 +65,23 @@ function calculate(){
  const P=num("loadP"),impact=num("impact"),B=num("width"),L=num("length"),th=num("angle")*Math.PI/180,th2=num("targetAngle")*Math.PI/180;
  let b0=NaN,l0=NaN,topLive;
  if(rect){b0=B+2*H*Math.tan(th);l0=L+2*H*Math.tan(th);topLive=P*(1+impact)/(b0*l0)}else topLive=num("pressure");
- const materialWeight=0;
- const rows=[];
- [1,2,3].forEach(i=>{const z=num("z"+i),over=dead+materialWeight*z;let live;if(rect){const bb=b0+2*z*Math.tan(th2),ll=l0+2*z*Math.tan(th2);live=P*(1+impact)/(bb*ll)}else live=num("pressure");rows.push({z,over,live,total:over+live});$("dead"+i).textContent=fmt(over);$("live"+i).textContent=fmt(live);$("total"+i).textContent=fmt(over+live)});
- const maxStress=Math.max(...rows.map(r=>r.total));
- let allowable=null,checkLabel="",pass=null;
  const type=$("targetType").value;
+ const baseRows=[];
+ [1,2,3].forEach(i=>{const z=num("z"+i);let live;if(rect){const bb=b0+2*z*Math.tan(th2),ll=l0+2*z*Math.tan(th2);live=P*(1+impact)/(bb*ll)}else live=num("pressure");baseRows.push({z,live})});
+ let allowable=null,pass=null,maxStress=0,selectedGrade=null,rows=[];
  if(type==="eps"){
-   const f=num("epsFactor");const grade=epsGrades.find(g=>g[1]*f>=maxStress);
-   allowable=grade?grade[1]*f:null;pass=!!grade;checkLabel=grade?grade[0]+"（許容 "+fmt(allowable)+"）":"該当グレードなし";
-   $("summary").innerHTML=grade?'<span class="pass">必要EPSグレード：'+grade[0]+'</span> ／ 全測点の最大発生応力度 '+fmt(maxStress)+' kN/m² ／ 選定グレード許容応力度 '+fmt(allowable)+' kN/m²':'<span class="fail">現行グレードでは対応できません。</span> 最大発生応力度 '+fmt(maxStress)+' kN/m²';
- }else if(type==="soil"){
-   const term1=num("alpha")*num("cohesion")*num("Nc"),term2=num("beta")*num("gamma1")*num("footingB")*num("Ngamma"),term3=num("gamma2")*num("Df")*num("Nq"),qu=term1+term2+term3;allowable=qu/num("soilFormula");pass=allowable>=maxStress;checkLabel=pass?"適合":"超過";
-   $("soilResult").innerHTML='第1項：'+fmt(term1)+' + 第2項：'+fmt(term2)+' + 第3項：'+fmt(term3)+' = <strong>極限支持力度 '+fmt(qu)+' kN/m²</strong><br>許容支持力度 qa = '+fmt(allowable)+' kN/m²';
-   $("summary").innerHTML='許容支持力度：<strong>'+fmt(allowable)+' kN/m²</strong> ／ 最大発生応力度：<strong>'+fmt(maxStress)+' kN/m²</strong> ／ '+(pass?'<span class="pass">適合（発生応力度 ≤ 許容支持力度）</span>':'<span class="fail">超過（発生応力度 ＞ 許容支持力度）</span>');
+   const factor=num("epsFactor");
+   for(const g of epsGrades){const candidateRows=baseRows.map(r=>({...r,over:dead+g[2]*r.z,total:dead+g[2]*r.z+r.live}));const candidateMax=Math.max(...candidateRows.map(r=>r.total));if(candidateMax<=g[1]*factor){selectedGrade=g;rows=candidateRows;maxStress=candidateMax;allowable=g[1]*factor;break}}
+   if(!selectedGrade){const g=epsGrades[epsGrades.length-1];rows=baseRows.map(r=>({...r,over:dead+g[2]*r.z,total:dead+g[2]*r.z+r.live}));maxStress=Math.max(...rows.map(r=>r.total));allowable=g[1]*factor}
+   pass=!!selectedGrade;
+   $("summary").innerHTML=selectedGrade?'<span class="pass">必要EPSグレード：'+selectedGrade[0]+'</span> ／ 最大発生応力度 '+fmt(maxStress)+' kN/m² ／ 許容応力度 '+fmt(allowable)+' kN/m²':'<span class="fail">登録グレードでは対応できません。</span> 最大発生応力度 '+fmt(maxStress)+' kN/m²（最上位グレード '+epsGrades[epsGrades.length-1][0]+' でも不足）';
  }else{
-   allowable=num("allowable")*num("customFactor");pass=allowable>0?maxStress<=allowable:null;checkLabel=pass===null?"許容値未設定":pass?"適合":"超過";$("summary").textContent="最大発生応力度："+fmt(maxStress)+" kN/m² ／ 許容応力度："+(allowable>0?fmt(allowable)+" kN/m²":"未設定");
+   const gamma=type==="soil"?num("gamma1"):num("targetUnitWeight");
+   rows=baseRows.map(r=>({...r,over:dead+gamma*r.z,total:dead+gamma*r.z+r.live}));maxStress=Math.max(...rows.map(r=>r.total));
+   if(type==="soil"){
+     const term1=num("alpha")*num("cohesion")*num("Nc"),term2=num("beta")*num("gamma1")*num("footingB")*num("Ngamma"),term3=num("gamma2")*num("Df")*num("Nq"),qu=term1+term2+term3;allowable=qu/num("soilFormula");pass=allowable>=maxStress;
+     $("soilResult").innerHTML='第1項：'+fmt(term1)+' + 第2項：'+fmt(term2)+' + 第3項：'+fmt(term3)+' = <strong>極限支持力度 '+fmt(qu)+' kN/m²</strong><br>許容支持力度 qa = '+fmt(allowable)+' kN/m²';
+     $("summary").innerHTML='許容支持力度：<strong>'+fmt(allowable)+' kN/m²</strong> ／ 最大発生応力度：<strong>'+fmt(maxStress)+' kN/m²</strong> ／ '+(pass?'<span class="pass">適合（発生応力度 ≤ 許容支持力度）</span>':'<span class="fail">超過（発生応力度 ＞ 許容支持力度）</span>');
+   }else{allowable=num("allowable")*num("customFactor");pass=allowable>0?maxStress<=allowable:null;$("summary").textContent="最大発生応力度："+fmt(maxStress)+" kN/m² ／ 許容応力度："+(allowable>0?fmt(allowable)+" kN/m²":"未設定")}
  }
- rows.forEach((r,i)=>{const ok=type==="eps"?epsGrades.some(g=>g[1]*num("epsFactor")>=r.total):type==="soil"?r.total<=allowable:allowable>0?r.total<=allowable:null;$("check"+(i+1)).innerHTML=ok===null?'<span class="unit">未設定</span>':ok?'<span class="pass">適合</span>':'<span class="fail">超過</span>'});
-}
-$("addLayer").addEventListener("click",()=>addLayer("追加層",0,0));$("resetLayers").addEventListener("click",()=>{$("layers").innerHTML="";initialLayers.forEach(x=>addLayer(...x));calculate()});
-$("targetType").addEventListener("change",setTarget);$("model").addEventListener("change",toggleModel);document.querySelectorAll("input,select").forEach(el=>el.addEventListener("input",calculate));$("print").addEventListener("click",()=>window.print());
-initialLayers.forEach(x=>addLayer(...x));setTarget();toggleModel();
-</script></body></html>
+ rows.forEach((r,i)=>{$("dead"+(i+1)).textContent=fmt(r.over);$("live"+(i+1)).textContent=fmt(r.live);$("total"+(i+1)).textContent=fmt(r.total);const ok=type==="eps"?!!selectedGrade&&r.total<=allowable:type==="soil"?r.total<=allowable:allowable>0?r.total<=allowable:null;$("check"+(i+1)).innerHTML=ok===null?'<span class="unit">未設定</span>':ok?'<span class="pass">適合</span>':'<span class="fail">超過</span>'});>
