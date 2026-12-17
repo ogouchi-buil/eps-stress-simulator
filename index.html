@@ -204,7 +204,8 @@ function calculate(){
  $("resultRows").innerHTML=rows.map(r=>'<tr><td>'+r.name+'</td><td>'+fmt(r.over)+'</td><td>'+fmt(r.live)+'</td><td>'+fmt(r.total)+'</td><td>'+(r.ok?'<span class="ok">適合</span>':'<span class="ng">超過</span>')+'</td></tr>').join("");
  makeDiagram();
 }
-function refresh(){updateVisibility();makeDiagram();calculate();}
+let lastTarget=$("target").value;
+function refresh(){if($("target").value!==lastTarget){$("composition").value=$("target").value==="turf"?"turf75":"epsbase";lastTarget=$("target").value;}updateVisibility();makeDiagram();calculate();}
 ["target","load","composition","slab","gradeRule","short","depthPreset","impact","width","length","slabH","customGamma","customH","manualP","soilQa"].forEach(id=>$(id).addEventListener("change",refresh));
 $("calculate").addEventListener("click",calculate);
 $("print").addEventListener("click",()=>window.print());
