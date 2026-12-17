@@ -31,7 +31,14 @@
 <div class="field"><label for="width">車輪輪帯幅 B（m）</label><input id="width" type="number" min="0.001" step="0.01" value="0.5"></div>
 <div class="field"><label for="length">車輪接地長 L（m）</label><input id="length" type="number" min="0.001" step="0.01" value="0.2"></div>
 <div class="field"><label for="slabH">床版厚さ（m）</label><input id="slabH" type="number" min="0" step="0.01" value="0.1"></div>
-<div class="field turf-only hidden"><label for="soilC">粘着力 c（kN/m²）</label><input id="soilC" type="number" min="0" step="0.1" value="20.5"></div>
+
+</div>
+<p class="note">単位体積重量の規定値は、元Excelのtf/m³をkN/m³に換算（×9.80665）して表示します。必要に応じて数値を修正してください。</p>
+</details>
+<div class="panel turf-only hidden" style="margin-top:14px;padding:14px;background:#f8fafc;box-shadow:none">
+<h3 style="font-size:15px;color:#173b5e;margin:0 0 6px">土壌条件・支持力計算の入力</h3>
+<p class="hint">土質試験結果に基づいて c・φ・γ を入力してください。入力値を変更すると、支持力係数・許容支持力度・照査判定に反映されます。</p>
+<div class="grid"><div class="field turf-only hidden"><label for="soilC">粘着力 c（kN/m²）</label><input id="soilC" type="number" min="0" step="0.1" value="20.5"></div>
 <div class="field turf-only hidden"><label for="soilPhi">内部摩擦角 φ（°）</label><input id="soilPhi" type="number" min="0" max="50" step="0.1" value="36.8"></div>
 <div class="field turf-only hidden"><label for="soilGamma1">基礎底面より下の単位体積重量 γ1（kN/m³）</label><input id="soilGamma1" type="number" min="0" step="0.1" value="9.7"></div>
 <div class="field turf-only hidden"><label for="soilGamma2">基礎底面より上の単位体積重量 γ2（kN/m³）</label><input id="soilGamma2" type="number" min="0" step="0.1" value="9.7"></div>
@@ -39,10 +46,9 @@
 <div class="field turf-only hidden"><label for="embedment">根入れ深さ Df（m）</label><input id="embedment" type="number" min="0" step="0.01" value="0"></div>
 <div class="field turf-only hidden"><label for="footingShape">基礎形状</label><select id="footingShape"><option value="square">正方形</option><option value="strip">帯状</option><option value="circular">円形</option><option value="rectangular">長方形</option></select></div>
 <div class="field turf-only hidden"><label for="footingL">基礎長 L（m・長方形の場合）</label><input id="footingL" type="number" min="0.001" step="0.01" value="1"></div>
-<div class="field turf-only hidden"><label for="safetyFactor">安全率 F</label><input id="safetyFactor" type="number" min="0.01" step="0.1" value="1.5"></div>
+<div class="field turf-only hidden"><label for="safetyFactor">安全率 F</label><input id="safetyFactor" type="number" min="0.01" step="0.1" value="1.5"></div></div>
 </div>
-<p class="note">単位体積重量の規定値は、元Excelのtf/m³をkN/m³に換算（×9.80665）して表示します。必要に応じて数値を修正してください。</p>
-</details></div><div class="setup-visual"><h2><span class="step">2</span>活荷重モデル図</h2><div class="visual" id="diagram" aria-label="荷重分散の断面図"></div><div class="explain" id="diagramText"><strong>図の見方</strong><br>車輪から加わった荷重は、舗装・土層を通過する間に左右へ広がり、対象部材に伝わります。</div><p class="note">模式図は選択した層構成と計算条件に連動します。</p></div></div>
+</div><div class="setup-visual"><h2><span class="step">2</span>活荷重モデル図</h2><div class="visual" id="diagram" aria-label="荷重分散の断面図"></div><div class="explain" id="diagramText"><strong>図の見方</strong><br>車輪から加わった荷重は、舗装・土層を通過する間に左右へ広がり、対象部材に伝わります。</div><p class="note">模式図は選択した層構成と計算条件に連動します。</p></div></div>
 </section>
 <section class="panel">
 <h2><span class="step">3</span>計算結果を確認します</h2>
