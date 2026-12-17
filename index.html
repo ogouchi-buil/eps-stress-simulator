@@ -16,7 +16,7 @@
 <div class="field rect"><label for="width">接地幅 B</label><input id="width" type="number" min="0.001" step="0.01" value="0.5"><span class="unit">m</span></div>
 <div class="field rect"><label for="length">接地長 L</label><input id="length" type="number" min="0.001" step="0.01" value="0.2"><span class="unit">m</span></div>
 <div class="field rect"><label for="angle">上部層の分散角 θ</label><input id="angle" type="number" min="0" max="89" step="1" value="30"><span class="unit">度</span></div>
-<div class="field rect"><label for="targetAngle">対象部材内の分散角 θ'</label><input id="targetAngle" type="number" min="0" max="89" step="1" value="20"><span class="unit">度</span></div>
+<div class="field rect"><label for="targetAngle">EPS内部の分散角 θ'</label><input id="targetAngle" type="number" min="0" max="89" step="1" value="20"><span class="unit">度</span></div>
 <div class="field uniform hidden"><label for="pressure">均等分布荷重 q</label><input id="pressure" type="number" min="0" step="0.1" value="10"><span class="unit">kN/m²</span></div>
 </div><p class="note">荷重 P は kN（力）、発生応力度は kN/m²（圧力）で表示します。矩形接地荷重は、EPS元Excelの荷重分散の考え方を共通方式として使用します。</p></section>
 <section class="panel"><h2>2. 荷重が伝わる上部層の構成</h2><p class="note">対象部材の上にある舗装・土層等を入力します。層の自重による上載応力も発生応力度に加算します。</p>
@@ -58,7 +58,8 @@ const epsGrades=[["D-12",20,.12],["D-16",35,.16],["D-20",50,.20],["DX-24",60,.24
 const initialLayers=[["エコロベースターフ",10,0.15]];
 function addLayer(name="",gamma=0,h=0){const tr=document.createElement("tr");tr.innerHTML='<td><input class="lname" aria-label="層名称"></td><td><input class="lgamma" type="number" min="0" step="0.01"></td><td><input class="lh" type="number" min="0" step="0.001"></td><td><button type="button" class="secondary remove">削除</button></td>';tr.querySelector(".lname").value=name;tr.querySelector(".lgamma").value=gamma;tr.querySelector(".lh").value=h;tr.querySelectorAll("input").forEach(x=>x.addEventListener("input",calculate));tr.querySelector(".remove").addEventListener("click",()=>{tr.remove();calculate()});$("layers").appendChild(tr);calculate()}
 function layers(){return [...$("layers").querySelectorAll("tr")].map(r=>({g:Number(r.querySelector(".lgamma").value)||0,h:Number(r.querySelector(".lh").value)||0}))}
-let lastTargetType=$("targetType").value;\nfunction setTarget(){const t=$("targetType").value;if(t!==lastTargetType){const depths=t==="soil"?[0,0.075,0.15]:t==="eps"?[0.15,0.15,0.15]:null;if(depths)depths.forEach((v,i)=>$("z"+(i+1)).value=v);lastTargetType=t;}$("epsFields").classList.toggle("hidden",t!=="eps");$("soilFields").classList.toggle("hidden",t!=="soil");$("customFields").classList.toggle("hidden",t!=="custom");if(t==="eps"&&$("material").value==="対象部材")$("material").value="EPS";if(t==="soil"&&$("material").value==="EPS")$("material").value="エコロベースターフ";calculate()}
+let lastTargetType=$("targetType").value;
+function setTarget(){const t=$("targetType").value;if(t!==lastTargetType){const depths=t==="soil"?[0,0.075,0.15]:t==="eps"?[0.15,0.15,0.15]:null;if(depths)depths.forEach((v,i)=>$("z"+(i+1)).value=v);lastTargetType=t;}$("epsFields").classList.toggle("hidden",t!=="eps");$("soilFields").classList.toggle("hidden",t!=="soil");$("customFields").classList.toggle("hidden",t!=="custom");if(t==="eps"&&$("material").value==="対象部材")$("material").value="EPS";if(t==="soil"&&$("material").value==="EPS")$("material").value="エコロベースターフ";calculate()}
 function typeForAngle(){return $("targetType").value}
 function toggleModel(){const r=$("model").value==="rect";document.querySelectorAll(".rect").forEach(e=>e.classList.toggle("hidden",!r));document.querySelectorAll(".uniform").forEach(e=>e.classList.toggle("hidden",r));calculate()}
 function calculate(){
