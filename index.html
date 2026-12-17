@@ -31,7 +31,15 @@
 <div class="field"><label for="width">車輪輪帯幅 B（m）</label><input id="width" type="number" min="0.001" step="0.01" value="0.5"></div>
 <div class="field"><label for="length">車輪接地長 L（m）</label><input id="length" type="number" min="0.001" step="0.01" value="0.2"></div>
 <div class="field"><label for="slabH">床版厚さ（m）</label><input id="slabH" type="number" min="0" step="0.01" value="0.1"></div>
-<div class="field turf-only hidden"><label for="soilQa">ターフの短期許容支持力度（kN/m²）</label><input id="soilQa" type="number" min="0" step="0.1" value="828.65"></div>
+<div class="field turf-only hidden"><label for="soilC">粘着力 c（kN/m²）</label><input id="soilC" type="number" min="0" step="0.1" value="20.5"></div>
+<div class="field turf-only hidden"><label for="soilPhi">内部摩擦角 φ（°）</label><input id="soilPhi" type="number" min="0" max="50" step="0.1" value="36.8"></div>
+<div class="field turf-only hidden"><label for="soilGamma1">基礎底面より下の単位体積重量 γ1（kN/m³）</label><input id="soilGamma1" type="number" min="0" step="0.1" value="9.7"></div>
+<div class="field turf-only hidden"><label for="soilGamma2">基礎底面より上の単位体積重量 γ2（kN/m³）</label><input id="soilGamma2" type="number" min="0" step="0.1" value="9.7"></div>
+<div class="field turf-only hidden"><label for="footingB">基礎幅 B（m）</label><input id="footingB" type="number" min="0.001" step="0.01" value="1"></div>
+<div class="field turf-only hidden"><label for="embedment">根入れ深さ Df（m）</label><input id="embedment" type="number" min="0" step="0.01" value="0"></div>
+<div class="field turf-only hidden"><label for="footingShape">基礎形状</label><select id="footingShape"><option value="square">正方形</option><option value="strip">帯状</option><option value="circular">円形</option><option value="rectangular">長方形</option></select></div>
+<div class="field turf-only hidden"><label for="footingL">基礎長 L（m・長方形の場合）</label><input id="footingL" type="number" min="0.001" step="0.01" value="1"></div>
+<div class="field turf-only hidden"><label for="safetyFactor">安全率 F</label><input id="safetyFactor" type="number" min="0.01" step="0.1" value="1.5"></div>
 </div>
 <p class="note">単位体積重量の規定値は、元Excelのtf/m³をkN/m³に換算（×9.80665）して表示します。必要に応じて数値を修正してください。</p>
 </details></div><div class="setup-visual"><h2><span class="step">2</span>活荷重モデル図</h2><div class="visual" id="diagram" aria-label="荷重分散の断面図"></div><div class="explain" id="diagramText"><strong>図の見方</strong><br>車輪から加わった荷重は、舗装・土層を通過する間に左右へ広がり、対象部材に伝わります。</div><p class="note">模式図は選択した層構成と計算条件に連動します。</p></div></div>
@@ -50,8 +58,9 @@
 <section class="panel">
 <h2>計算について</h2>
 <p class="note">発生応力度は、元Excelと同じく「上載層の自重による応力」と「車両荷重による応力」の合計で求めます。荷重による応力は、車輪の接地寸法が深さに応じて広がる方法で計算します。</p>
-<p class="note eps-only">EPS・SP部材では、部材上面と部材内部（選択した2深度）を照査し、すべての位置で許容圧縮応力を満たす最小グレードを自動選定します。EPS内部の分散角は、今回参照した元Excelの設定に合わせて30°としています。</p>
-<p class="note turf-only hidden">ターフ・土壌では、ターフ下面に作用する応力度を、許容支持力度と比較します。許容支持力度の初期値828.65 kN/m²は「ターフの許容支持力.xlsx」の主計算シートに記載された短期許容支持力度です。</p>
+<p class="note eps-only">EPS・SP部材では、部材上面と部材内部（選択した2深度）を照査し、すべての位置で許容圧縮応力を満たす最小グレードを自動選定します。EPS内部の分散角は、元Excelの設定に合わせて20°としています。</p>
+<p class="note turf-only hidden">土壌の許容支持力度は、添付Excelの「実用的に修正した支持力係数」表とテルツァギーの支持力公式で算出します。表にないφは、直下の角度の係数を採用します。許容支持力度 qa＝極限支持力 qu／安全率 F です。</p>
+<div id="soilCalculation" class="status turf-only hidden" style="margin-top:12px">土壌の支持力計算過程をここに表示します。</div>
 </section>
 <footer>応力計算ツール — 元Excelを基にした簡易照査版</footer>
 </main>
@@ -59,6 +68,20 @@
 const $=id=>document.getElementById(id);
 const n=id=>Number($(id).value);
 const fmt=x=>Number.isFinite(x)?x.toFixed(2):"—";
+const bearingFactors=[
+{phi:0,Nc:5.3,Ng:0.0,Nq:1.0},{phi:5,Nc:5.3,Ng:0.0,Nq:1.4},
+{phi:10,Nc:5.3,Ng:0.0,Nq:1.9},{phi:15,Nc:6.5,Ng:1.2,Nq:2.7},
+{phi:20,Nc:7.9,Ng:2.0,Nq:3.9},{phi:25,Nc:9.9,Ng:3.3,Nq:5.6},
+{phi:28,Nc:11.4,Ng:4.4,Nq:7.1},{phi:32,Nc:20.9,Ng:10.6,Nq:14.1},
+{phi:36,Nc:42.2,Ng:30.5,Nq:31.6},{phi:40,Nc:95.7,Ng:114.0,Nq:81.2},
+{phi:45,Nc:172.3,Ng:325.8,Nq:173.3},{phi:50,Nc:347.1,Ng:1073.4,Nq:414.7}
+];
+function getBearingFactors(phi){
+ if(!Number.isFinite(phi)||phi<0||phi>50)throw new Error("内部摩擦角 φ は0～50°の範囲で入力してください。");
+ let chosen=bearingFactors[0];
+ for(const row of bearingFactors){if(row.phi<=phi)chosen=row;else break;}
+ return chosen;
+}
 const grades=[
  {name:"D-12",allow:20,density:.12},
  {name:"D-16",allow:35,density:.16},
@@ -175,7 +198,7 @@ function makeDiagram(){
   });
  }
  svg+='<text x="340" y="'+(turf?bottomY+targetHeight/2+5:bottomY+20)+'" text-anchor="middle" font-size="17" font-weight="700" fill="#26384a">'+(turf?"土壌":"EPS")+'（照査対象）</text>';
- svg+='<text x="340" y="'+(bottomY+targetHeight-12)+'" text-anchor="middle" font-size="11" fill="#34495e">分散角 θ = '+theta+'°　／　EPS内部 θ′ = 30°</text>';
+ svg+='<text x="340" y="'+(bottomY+targetHeight-12)+'" text-anchor="middle" font-size="11" fill="#34495e">分散角 θ = '+theta+'°　／　EPS内部 θ′ = 20°</text>';
  svg+='<text x="70" y="405" font-size="12" fill="#607286">B = '+fmt(B)+' m　 L = '+fmt(L)+' m　舗装厚 Z = '+fmt(H)+' m</text>';
  svg+='<text x="610" y="405" text-anchor="end" font-size="12" fill="#607286">下端の分散幅：B '+fmt(spreadB)+' m / L '+fmt(spreadL)+' m</text></svg>';
  $("diagram").innerHTML=svg;
@@ -188,7 +211,7 @@ function calculate(){
  const H=layers.reduce((s,x)=>s+x.h,0);
  const dead=layers.reduce((s,x)=>s+x.g*x.h,0);
  const theta=($("slab").value==="yes"?45:30)*Math.PI/180;
- const thetaEPS=30*Math.PI/180;
+ const thetaEPS=20*Math.PI/180;
  const P=loadValue().p, impact=n("impact"), B=n("width"), L=n("length");
  const bw=Math.round((B+2*H*Math.tan(theta))*1000)/1000;
  const ll=Math.round((L+2*H*Math.tan(theta))*1000)/1000;
@@ -196,11 +219,21 @@ function calculate(){
  const topLive=P*(1+impact)/(bw*ll);
  let rows=[],allowable=0,pass=false,maxStress=0,grade=null,summary="";
  if(turf){
-   const qa=n("soilQa");
+   let factors;
+   try{factors=getBearingFactors(n("soilPhi"));}catch(err){$("summary").textContent=err.message;return;}
+   const c=n("soilC"),g1=n("soilGamma1"),g2=n("soilGamma2"),fb=n("footingB"),df=n("embedment"),F=n("safetyFactor"),shape=$("footingShape").value,fl=n("footingL");
+   let alpha=1.3,beta=0.4,shapeName="正方形";
+   if(shape==="strip"){alpha=1;beta=.5;shapeName="帯状";}
+   if(shape==="circular"){alpha=1.3;beta=.3;shapeName="円形";}
+   if(shape==="rectangular"){if(!(fl>0&&fb>0)){ $("summary").textContent="長方形基礎のB・Lを確認してください。";return;}alpha=1+.3*fb/fl;beta=.5-.1*fb/fl;shapeName="長方形";}
+   if(!(F>0&&fb>0&&c>=0&&g1>=0&&g2>=0&&df>=0)){ $("summary").textContent="土質条件・基礎条件を確認してください。";return;}
+   const termC=alpha*c*factors.Nc,termGamma=beta*g1*fb*factors.Ng,termQ=g2*df*factors.Nq;
+   const qu=termC+termGamma+termQ,qa=qu/F;
    const total=dead+topLive;
    rows=[{name:"ターフ下面",over:dead,live:topLive,total:total,ok:total<=qa}];
    allowable=qa;maxStress=total;pass=total<=qa;
-   summary="ターフ下面に作用する発生応力度を、設定された許容支持力度と比較しました。";
+   summary="ターフ下面に作用する発生応力度を、テルツァギーの許容支持力度と比較しました。";
+   $("soilCalculation").innerHTML="<strong>テルツァギー支持力計算</strong><br>φ："+fmt(n("soilPhi"))+"° → 表の採用角度："+factors.phi+"°（直下の角度）<br>Nc："+factors.Nc+" ／ Nγ："+factors.Ng+" ／ Nq："+factors.Nq+"<br>基礎形状："+shapeName+"（α="+fmt(alpha)+"、β="+fmt(beta)+"）<br>粘着力項 α・c・Nc："+fmt(alpha)+" × "+fmt(c)+" × "+factors.Nc+" ＝ "+fmt(termC)+" kN/m²<br>自重項 β・γ1・B・Nγ："+fmt(beta)+" × "+fmt(g1)+" × "+fmt(fb)+" × "+factors.Ng+" ＝ "+fmt(termGamma)+" kN/m²<br>根入れ項 γ2・Df・Nq："+fmt(g2)+" × "+fmt(df)+" × "+factors.Nq+" ＝ "+fmt(termQ)+" kN/m²<br><strong>極限支持力 qu＝"+fmt(qu)+" kN/m²</strong><br>許容支持力度 qa＝qu／F＝"+fmt(qu)+"／"+fmt(F)+"＝<strong>"+fmt(qa)+" kN/m²</strong>";
  }else{
    const depths=$("depthPreset").value==="shallow"?[.05,.1]:$("depthPreset").value==="deep"?[.15,.3]:[.08,.2];
    const gradeRule=$("gradeRule").value;
@@ -243,7 +276,7 @@ function calculate(){
  makeDiagram();
 }
 function refresh(){updateVisibility();makeDiagram();calculate();}
-["target","load","slab","gradeRule","short","depthPreset","impact","width","length","slabH","manualP","soilQa"].forEach(id=>$(id).addEventListener("change",refresh));
+["target","load","slab","gradeRule","short","depthPreset","impact","width","length","slabH","manualP","soilC","soilPhi","soilGamma1","soilGamma2","footingB","embedment","footingShape","footingL","safetyFactor"].forEach(id=>$(id).addEventListener("change",refresh));
 $("layerEditor").addEventListener("change",handleLayerEditor);
 $("layerEditor").addEventListener("input",handleLayerEditor);
 $("layerEditor").addEventListener("click",e=>{if(e.target.closest("button"))handleLayerEditor(e);});
