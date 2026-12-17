@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>応力計算ツール</title>
 <style>
-:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#243447;background:#f3f6fa}*{box-sizing:border-box}body{margin:0}header{background:#173b5e;color:#fff;padding:22px max(18px,calc((100% - 1080px)/2))}h1{font-size:clamp(23px,3vw,30px);margin:0 0 5px}header p{margin:0;color:#dbe8f4;font-size:14px}main{max-width:1080px;margin:22px auto;padding:0 16px 40px;display:grid;gap:15px}.panel{background:#fff;border:1px solid #dce4ed;border-radius:14px;padding:18px;box-shadow:0 3px 14px #1a36500a}h2{font-size:18px;color:#173b5e;margin:0 0 12px}.step{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#173b5e;color:#fff;font-size:13px;margin-right:7px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:5px;min-width:0}.field label{font-size:13px;font-weight:650;color:#44566c}select,input{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;font:inherit;background:#fff;color:#182230}select:focus,input:focus{outline:2px solid #9bc6ed;border-color:#4389c5}.hint,.note{font-size:12px;color:#66788a;line-height:1.65}.hint{margin:4px 0 0}.guide{background:#eef5fb;border-radius:10px;padding:12px 14px;margin-top:12px;font-size:13px;line-height:1.7}.setup-layout{display:block}.setup-controls{min-width:0}.setup-visual{min-width:0;margin-top:22px}.setup-visual h2{margin-bottom:10px}.visual-wrap{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}.visual{background:#f8fafc;border:1px solid #e5edf4;border-radius:12px;padding:8px;min-width:0}.visual svg{display:block;width:100%;height:auto}.explain{font-size:13px;line-height:1.75;color:#46576a}.explain strong{color:#173b5e}.flowline{stroke-dasharray:7 8;animation:flow 1.2s linear infinite}.pulse{animation:pulse 1.5s ease-in-out infinite}@keyframes flow{to{stroke-dashoffset:-30}}@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}.results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.metric{background:#f1f6fb;border-radius:10px;padding:13px}.metric small{display:block;color:#607286;font-size:12px}.metric strong{display:block;font-size:clamp(19px,3vw,25px);margin-top:5px;color:#173b5e;font-variant-numeric:tabular-nums}.status{margin-top:12px;border-radius:10px;padding:13px;background:#f4f8fc;font-size:14px;line-height:1.7}.ok{color:#18794e;font-weight:750}.ng{color:#b42318;font-weight:750}table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}th,td{padding:8px 7px;border-bottom:1px solid #e8edf3;text-align:left}th{color:#536273;font-weight:650}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}button{border:0;background:#173b5e;color:#fff;padding:10px 17px;border-radius:8px;font:inherit;font-weight:650;cursor:pointer}button.secondary{background:#e8eef5;color:#173b5e}details{border-top:1px solid #e5ebf1;margin-top:14px;padding-top:12px}summary{cursor:pointer;color:#34516c;font-weight:650;font-size:13px}details .grid{margin-top:12px}.hidden{display:none}footer{text-align:center;color:#718096;font-size:12px;padding:4px}
-@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.visual-wrap{grid-template-columns:1fr}.results{grid-template-columns:1fr 1fr}.results .metric:last-child{grid-column:1/-1}}
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#243447;background:#f3f6fa}*{box-sizing:border-box}body{margin:0}header{background:#173b5e;color:#fff;padding:22px max(18px,calc((100% - 1080px)/2))}h1{font-size:clamp(23px,3vw,30px);margin:0 0 5px}header p{margin:0;color:#dbe8f4;font-size:14px}main{max-width:1080px;margin:22px auto;padding:0 16px 40px;display:grid;gap:15px}.panel{background:#fff;border:1px solid #dce4ed;border-radius:14px;padding:18px;box-shadow:0 3px 14px #1a36500a}h2{font-size:18px;color:#173b5e;margin:0 0 12px}.step{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#173b5e;color:#fff;font-size:13px;margin-right:7px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:5px;min-width:0}.field label{font-size:13px;font-weight:650;color:#44566c}select,input{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;font:inherit;background:#fff;color:#182230}select:focus,input:focus{outline:2px solid #9bc6ed;border-color:#4389c5}.hint,.note{font-size:12px;color:#66788a;line-height:1.65}.hint{margin:4px 0 0}.guide{background:#eef5fb;border-radius:10px;padding:12px 14px;margin-top:12px;font-size:13px;line-height:1.7}.setup-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:18px;align-items:start}.setup-controls,.setup-visual{min-width:0}.setup-visual{margin-top:0;position:sticky;top:12px}.setup-visual .visual{background:#fff;border:1px solid #111;border-radius:2px;padding:4px}.setup-visual .explain{font-size:12px;color:#222}.setup-visual h2{margin-bottom:10px}.visual-wrap{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}.visual{background:#f8fafc;border:1px solid #e5edf4;border-radius:12px;padding:8px;min-width:0}.visual svg{display:block;width:100%;height:auto}.explain{font-size:13px;line-height:1.75;color:#46576a}.explain strong{color:#173b5e}.flowline{stroke-dasharray:7 8;animation:flow 1.2s linear infinite}.pulse{animation:pulse 1.5s ease-in-out infinite}@keyframes flow{to{stroke-dashoffset:-30}}@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}.results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.metric{background:#f1f6fb;border-radius:10px;padding:13px}.metric small{display:block;color:#607286;font-size:12px}.metric strong{display:block;font-size:clamp(19px,3vw,25px);margin-top:5px;color:#173b5e;font-variant-numeric:tabular-nums}.status{margin-top:12px;border-radius:10px;padding:13px;background:#f4f8fc;font-size:14px;line-height:1.7}.ok{color:#18794e;font-weight:750}.ng{color:#b42318;font-weight:750}table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}th,td{padding:8px 7px;border-bottom:1px solid #e8edf3;text-align:left}th{color:#536273;font-weight:650}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}button{border:0;background:#173b5e;color:#fff;padding:10px 17px;border-radius:8px;font:inherit;font-weight:650;cursor:pointer}button.secondary{background:#e8eef5;color:#173b5e}details{border-top:1px solid #e5ebf1;margin-top:14px;padding-top:12px}summary{cursor:pointer;color:#34516c;font-weight:650;font-size:13px}details .grid{margin-top:12px}.hidden{display:none}footer{text-align:center;color:#718096;font-size:12px;padding:4px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.setup-layout{grid-template-columns:1fr}.setup-visual{position:static}.visual-wrap{grid-template-columns:1fr}}@media(max-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.results{grid-template-columns:1fr 1fr}.results .metric:last-child{grid-column:1/-1}}
 @media(max-width:600px){.layer-row{grid-template-columns:1fr 1fr!important}.layer-row .actions{grid-column:1/-1}}@media(max-width:430px){.panel{padding:14px}.grid{grid-template-columns:1fr}.results{grid-template-columns:1fr}.results .metric:last-child{grid-column:auto}}
 </style>
 </head>
@@ -23,7 +23,7 @@
 <div class="field eps-only"><label for="short">短期荷重の割増</label><select id="short"><option value="1">考慮しない</option><option value="1.5">考慮する（許容値1.5倍）</option></select><p class="hint">元Excelの「短期荷重の考慮」に対応します。</p></div>
 <div class="field eps-only"><label for="depthPreset">部材内部の確認深さ</label><select id="depthPreset"><option value="standard">元Excelの設定（80mm・200mm）</option><option value="shallow">50mm・100mm</option><option value="deep">150mm・300mm</option></select><p class="hint">部材内部のどの位置まで確認するかを選びます。</p></div>
 </div>
-<div class="guide"><strong>操作の流れ：</strong> ①調べる材料を選択 → ②車両荷重と舗装条件を選択 → ③下の図で荷重の伝わり方を確認 → ④「計算する」を押すだけです。計算式や係数を入力する必要はありません。</div>
+<div class="guide"><strong>操作：</strong> 条件を変更すると、計算結果とモデル図にリアルタイムで反映されます。</div>
 <details id="advanced"><summary>詳細条件を変更する（通常は変更不要）</summary>
 <div class="grid">
 <div class="field manual-only hidden"><label for="manualP">輪荷重 P（kN）</label><input id="manualP" type="number" min="0" step="0.1" value="100"></div>
@@ -52,13 +52,13 @@
 </section>
 <section class="panel">
 <h2><span class="step">3</span>計算結果を確認します</h2>
-<div class="actions"><button id="calculate" type="button">計算する</button><button id="print" class="secondary" type="button">結果を印刷</button></div>
+<div class="actions"><button id="print" class="secondary" type="button">結果を印刷</button></div>
 <div class="results" id="metrics" style="margin-top:14px">
 <div class="metric"><small>最大発生応力度</small><strong id="stress">—</strong></div>
 <div class="metric"><small>許容値</small><strong id="allowable">—</strong></div>
 <div class="metric"><small>照査結果</small><strong id="judgement">—</strong></div>
 </div>
-<div class="status" id="summary">条件を選択して「計算する」を押してください。</div>
+<div class="status" id="summary">条件を変更すると、計算結果が自動で更新されます。</div>
 <table id="resultTable"><thead><tr><th>確認位置</th><th>上載応力</th><th>荷重応力</th><th>合計応力</th><th>判定</th></tr></thead><tbody id="resultRows"></tbody></table>
 </section>
 <section class="panel">
@@ -117,9 +117,9 @@ function renderLayerEditor(){
  if(!dl){dl=document.createElement("datalist");dl.id="materialOptions";host.appendChild(dl);}
  dl.innerHTML=materials.map(m=>'<option value="'+m.name+'">').join("");
  host.innerHTML=layerRows.map((r,i)=>{
-  const shownName=r.material==="custom"?(r.customName||""):materialById(r.material).name;
+  const shownName=materialById(r.material).name;
   return '<div class="layer-row" data-id="'+r.id+'" style="display:grid;grid-template-columns:minmax(180px,2fr) minmax(120px,1fr) minmax(90px,1fr) auto;gap:8px;align-items:end;padding:10px;background:#f7f9fc;border:1px solid #e2e9f0;border-radius:9px;margin-top:8px">'+
-  '<div class="field"><label>'+(i+1)+'層目：材料</label><input class="layer-material-name" type="text" list="materialOptions" autocomplete="off" placeholder="材料を選択、または直接入力" value="'+shownName+'"></div>'+
+  '<div class="field"><label>'+(i+1)+'層目：材料</label><select class="layer-material"><option value="inter" '+(r.material==="inter"?'selected':'')+'>透水性インター</option><option value="coarse" '+(r.material==="coarse"?'selected':'')+'>粗粒度アスコン</option><option value="asphalt" '+(r.material==="asphalt"?'selected':'')+'>アスコン安定処理</option><option value="sand" '+(r.material==="sand"?'selected':'')+'>湿潤砂</option><option value="frost" '+(r.material==="frost"?'selected':'')+'>凍上抑制層</option><option value="backfill" '+(r.material==="backfill"?'selected':'')+'>埋め戻し材</option><option value="concrete" '+(r.material==="concrete"?'selected':'')+'>床コンクリート</option><option value="sp" '+(r.material==="sp"?'selected':'')+'>SP</option><option value="turf" '+(r.material==="turf"?'selected':'')+'>ターフ</option></select></div>'+
   '<div class="field"><label>単位体積重量 γ（kN/m³）</label><input class="layer-gamma" type="number" min="0" step="0.01" value="'+r.gamma.toFixed(3)+'"></div>'+
   '<div class="field"><label>厚さ h（mm）</label><input class="layer-thickness" type="number" min="0" step="1" value="'+Math.round(r.h*1000)+'"></div>'+
   '<div class="actions" style="margin:0;gap:4px"><button type="button" class="secondary move-up" title="上へ">↑</button><button type="button" class="secondary move-down" title="下へ">↓</button><button type="button" class="secondary delete-layer">削除</button></div></div>';
@@ -133,11 +133,9 @@ function selectedLayers(){
 function handleLayerEditor(e){
  const row=e.target.closest(".layer-row");if(!row)return;
  const id=Number(row.dataset.id),idx=layerRows.findIndex(x=>x.id===id);if(idx<0)return;
- if((e.type==="input"||e.type==="change")&&e.target.classList.contains("layer-material-name")){
-  const typed=e.target.value.trim(),m=materials.find(x=>x.name===typed);
-  if(m){layerRows[idx].material=m.id;layerRows[idx].customName="";layerRows[idx].gamma=m.tf*TF_TO_KN;const gi=row.querySelector(".layer-gamma");if(gi)gi.value=layerRows[idx].gamma.toFixed(3);}
-  else{layerRows[idx].material="custom";layerRows[idx].customName=typed;}
-  makeDiagram();calculate();
+ if(e.type==="change"&&e.target.classList.contains("layer-material")){
+  const m=materialById(e.target.value);layerRows[idx].material=m.id;layerRows[idx].gamma=m.tf*TF_TO_KN;
+  const gi=row.querySelector(".layer-gamma");if(gi)gi.value=layerRows[idx].gamma.toFixed(3);refresh();
  }else if((e.type==="input"||e.type==="change")&&e.target.classList.contains("layer-gamma")){
   layerRows[idx].gamma=Math.max(0,Number(e.target.value)||0);refresh();
  }else if((e.type==="input"||e.type==="change")&&e.target.classList.contains("layer-thickness")){
@@ -174,10 +172,10 @@ function makeDiagram(){
  const angle=theta*Math.PI/180, spreadL=L+2*H*Math.tan(angle), spreadB=B+2*H*Math.tan(angle);
  const y0=76, xCenter=340, topHalf=Math.max(12,Math.min(65,L*110)), bottomHalf=Math.max(topHalf,Math.min(245,spreadL*110));
  const targetHeight=turf?120:175;
- let svg='<svg viewBox="0 0 680 420" role="img" aria-label="舗装各層と輪荷重の分散モデル図"><defs><marker id="arr" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#111" stroke-width="1.4"/></marker></defs><rect width="680" height="420" rx="8" fill="#f8fafc"/>';
+ let svg='<svg viewBox="0 0 680 420" role="img" aria-label="舗装各層と輪荷重の分散モデル図"><defs><marker id="arr" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#111" stroke-width="1.4"/></marker></defs><rect width="680" height="420" rx="8" fill="#fff"/>';
  svg+='<text x="340" y="24" text-anchor="middle" font-size="14" fill="#405267">活荷重モデル図（断面模式図）</text>';
- svg+='<rect x="'+(xCenter-topHalf)+'" y="42" width="'+(2*topHalf)+'" height="24" rx="4" fill="#fff"/><text x="340" y="58" text-anchor="middle" font-size="12" fill="#fff">輪荷重 P = '+fmt(P)+' kN</text>';
- svg+='<path d="M340 67 L340 82" stroke="#2878b8" stroke-width="3" marker-end="url(#arr)"/>';
+ svg+='<rect x="'+(xCenter-topHalf)+'" y="42" width="'+(2*topHalf)+'" height="24" rx="4" fill="#fff" stroke="#111"/><text x="340" y="58" text-anchor="middle" font-size="12" fill="#111">輪荷重 P = '+fmt(P)+' kN</text>';
+ svg+='<path d="M340 67 L340 82" stroke="#111" stroke-width="3" marker-end="url(#arr)"/>';
  const totalH=layers.reduce((v,x)=>v+x.h,0);
  const drawHeight=Math.min(150,Math.max(50,totalH*1000*.75));
  let y=y0;
@@ -190,9 +188,9 @@ function makeDiagram(){
   y+=hpx;
  });
  const bottomY=y0+drawHeight, half0=topHalf, half1=bottomHalf;
- svg+='<path d="M'+(340-half0)+' '+y0+' L'+(340-half1)+' '+bottomY+' M'+(340+half0)+' '+y0+' L'+(340+half1)+' '+bottomY+'" fill="none" stroke="#2878b8" stroke-width="2.5" stroke-dasharray="7 5"/>';
- svg+='<path d="M340 '+(bottomY-2)+' L340 '+(bottomY+20)+'" stroke="#2878b8" stroke-width="3" marker-end="url(#arr)"/>';
- svg+='<rect x="58" y="'+bottomY+'" width="564" height="'+targetHeight+'" fill="'+(turf?"#9bbd83":"#d6b77e")+'" stroke="#111"/>';
+ svg+='<path d="M'+(340-half0)+' '+y0+' L'+(340-half1)+' '+bottomY+' M'+(340+half0)+' '+y0+' L'+(340+half1)+' '+bottomY+'" fill="none" stroke="#111" stroke-width="2.5" stroke-dasharray="7 5"/>';
+ svg+='<path d="M340 '+(bottomY-2)+' L340 '+(bottomY+20)+'" stroke="#111" stroke-width="3" marker-end="url(#arr)"/>';
+ svg+='<rect x="58" y="'+bottomY+'" width="564" height="'+targetHeight+'" fill="'+(turf?"#fff":"#fff")+'" stroke="#111"/>';
  if(!turf){
   const depths=$("depthPreset").value==="shallow"?[.05,.1]:$("depthPreset").value==="deep"?[.15,.3]:[.08,.2];
   const epsAngle=20*Math.PI/180;
@@ -286,10 +284,10 @@ function calculate(){
 function refresh(){updateVisibility();makeDiagram();calculate();}
 ["target","load","slab","gradeRule","short","depthPreset","impact","width","length","slabH","manualP","soilC","soilPhi","soilGamma1","soilGamma2","footingB","embedment","footingShape","footingL","safetyFactor"].forEach(id=>$(id).addEventListener("change",refresh));
 $("layerEditor").addEventListener("change",handleLayerEditor);
-$("layerEditor").addEventListener("input",handleLayerEditor);
+
 $("layerEditor").addEventListener("click",e=>{if(e.target.closest("button"))handleLayerEditor(e);});
 $("addLayer").addEventListener("click",()=>{layerRows.push({id:nextLayerId++,material:"sand",customName:"",gamma:1*TF_TO_KN,h:0});renderLayerEditor();refresh();});
-$("calculate").addEventListener("click",calculate);
+
 $("print").addEventListener("click",()=>window.print());
 renderLayerEditor();
 refresh();
