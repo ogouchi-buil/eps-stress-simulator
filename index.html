@@ -6,7 +6,7 @@
 <style>
 :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#243447;background:#f3f6fa}*{box-sizing:border-box}body{margin:0}header{background:#173b5e;color:#fff;padding:22px max(18px,calc((100% - 1080px)/2))}h1{font-size:clamp(23px,3vw,30px);margin:0 0 5px}header p{margin:0;color:#dbe8f4;font-size:14px}main{max-width:1080px;margin:22px auto;padding:0 16px 40px;display:grid;gap:15px}.panel{background:#fff;border:1px solid #dce4ed;border-radius:14px;padding:18px;box-shadow:0 3px 14px #1a36500a}h2{font-size:18px;color:#173b5e;margin:0 0 12px}.step{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#173b5e;color:#fff;font-size:13px;margin-right:7px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:5px;min-width:0}.field label{font-size:13px;font-weight:650;color:#44566c}select,input{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;font:inherit;background:#fff;color:#182230}select:focus,input:focus{outline:2px solid #9bc6ed;border-color:#4389c5}.hint,.note{font-size:12px;color:#66788a;line-height:1.65}.hint{margin:4px 0 0}.guide{background:#eef5fb;border-radius:10px;padding:12px 14px;margin-top:12px;font-size:13px;line-height:1.7}.visual-wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(220px,.75fr);gap:16px;align-items:center}.visual{background:#f8fafc;border:1px solid #e5edf4;border-radius:12px;padding:8px;min-width:0}.visual svg{display:block;width:100%;height:auto}.explain{font-size:13px;line-height:1.75;color:#46576a}.explain strong{color:#173b5e}.flowline{stroke-dasharray:7 8;animation:flow 1.2s linear infinite}.pulse{animation:pulse 1.5s ease-in-out infinite}@keyframes flow{to{stroke-dashoffset:-30}}@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}.results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.metric{background:#f1f6fb;border-radius:10px;padding:13px}.metric small{display:block;color:#607286;font-size:12px}.metric strong{display:block;font-size:clamp(19px,3vw,25px);margin-top:5px;color:#173b5e;font-variant-numeric:tabular-nums}.status{margin-top:12px;border-radius:10px;padding:13px;background:#f4f8fc;font-size:14px;line-height:1.7}.ok{color:#18794e;font-weight:750}.ng{color:#b42318;font-weight:750}table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}th,td{padding:8px 7px;border-bottom:1px solid #e8edf3;text-align:left}th{color:#536273;font-weight:650}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}button{border:0;background:#173b5e;color:#fff;padding:10px 17px;border-radius:8px;font:inherit;font-weight:650;cursor:pointer}button.secondary{background:#e8eef5;color:#173b5e}details{border-top:1px solid #e5ebf1;margin-top:14px;padding-top:12px}summary{cursor:pointer;color:#34516c;font-weight:650;font-size:13px}details .grid{margin-top:12px}.hidden{display:none}footer{text-align:center;color:#718096;font-size:12px;padding:4px}
 @media(max-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.visual-wrap{grid-template-columns:1fr}.results{grid-template-columns:1fr 1fr}.results .metric:last-child{grid-column:1/-1}}
-@media(max-width:430px){.panel{padding:14px}.grid{grid-template-columns:1fr}.results{grid-template-columns:1fr}.results .metric:last-child{grid-column:auto}}
+@media(max-width:600px){.layer-row{grid-template-columns:1fr 1fr!important}.layer-row .actions{grid-column:1/-1}}@media(max-width:430px){.panel{padding:14px}.grid{grid-template-columns:1fr}.results{grid-template-columns:1fr}.results .metric:last-child{grid-column:auto}}
 </style>
 </head>
 <body>
@@ -17,7 +17,7 @@
 <div class="grid">
 <div class="field"><label for="target">照査する材料</label><select id="target"><option value="eps">EPS・SP部材</option><option value="turf">エコロベースターフ・土壌</option></select><p class="hint">選んだ材料に応じて、計算方法と結果の表示が切り替わります。</p></div>
 <div class="field"><label for="load">荷重条件</label><select id="load"><option value="t20n">T-20（通常輪荷重）</option><option value="t20s">T-20（特殊輪荷重）</option><option value="t25">T-25（道路部）</option><option value="manual">その他・荷重を指定</option></select><p class="hint">車両荷重を選択します。輪荷重・衝撃係数は元Excelの初期条件を使用します。</p></div>
-<div class="field"><label for="composition">上部の舗装・土層</label><select id="composition"><option value="epsbase">元Excelの舗装構成（透水性インター＋湿潤砂）</option><option value="turf75">エコロベースターフ 75mm</option><option value="turf150">エコロベースターフ 150mm</option><option value="custom">任意の1層（詳細設定）</option></select><p class="hint">荷重が対象部材に届くまでの層構成です。</p></div>
+<div class="field" style="grid-column:1/-1"><label>舗装・土層の構成</label><div class="hint">元Excelに記載された材料から選択します。材料を選ぶと規定の単位体積重量が表示され、数値は必要に応じて変更できます。</div><div id="layerEditor"></div><div class="actions"><button type="button" id="addLayer" class="secondary">＋ 層を追加</button></div><p class="hint">上から下の順に並びます。矢印で順番を変更できます。厚さ0mmの層は計算に含みません。</p></div>
 <div class="field"><label for="slab">コンクリート床版</label><select id="slab"><option value="no">なし（分散角30°）</option><option value="yes">あり（分散角45°）</option></select><p class="hint">床版の有無に応じて荷重の広がり方を切り替えます。</p></div>
 <div class="field eps-only"><label for="gradeRule">EPSグレード選択条件</label><select id="gradeRule"><option value="2">D-30を除外（元Excel初期値）</option><option value="1">DX-24を除外</option><option value="3">DX-24・D-30を除外</option><option value="4">両方とも選択可能</option></select><p class="hint">選択対象とするEPSグレードを指定します。</p></div>
 <div class="field eps-only"><label for="short">短期荷重の割増</label><select id="short"><option value="1">考慮しない</option><option value="1.5">考慮する（許容値1.5倍）</option></select><p class="hint">元Excelの「短期荷重の考慮」に対応します。</p></div>
@@ -31,11 +31,9 @@
 <div class="field"><label for="width">車輪輪帯幅 B（m）</label><input id="width" type="number" min="0.001" step="0.01" value="0.5"></div>
 <div class="field"><label for="length">車輪接地長 L（m）</label><input id="length" type="number" min="0.001" step="0.01" value="0.2"></div>
 <div class="field"><label for="slabH">床版厚さ（m）</label><input id="slabH" type="number" min="0" step="0.01" value="0.1"></div>
-<div class="field custom-only hidden"><label for="customGamma">任意層の単位体積重量（kN/m³）</label><input id="customGamma" type="number" min="0" step="0.1" value="10"></div>
-<div class="field custom-only hidden"><label for="customH">任意層の厚さ（m）</label><input id="customH" type="number" min="0" step="0.005" value="0.15"></div>
 <div class="field turf-only hidden"><label for="soilQa">ターフの短期許容支持力度（kN/m²）</label><input id="soilQa" type="number" min="0" step="0.1" value="828.65"></div>
 </div>
-<p class="note">初期値は元Excelの条件を参考に設定しています。設計条件が異なる場合のみ変更してください。任意層は単一層として扱います。</p>
+<p class="note">単位体積重量の規定値は、元Excelのtf/m³をkN/m³に換算（×9.80665）して表示します。必要に応じて数値を修正してください。</p>
 </details>
 </section>
 <section class="panel">
@@ -80,15 +78,53 @@ const grades=[
  {name:"DX-29",allow:140,density:.29},
  {name:"DX-35",allow:200,density:.35}
 ];
+const TF_TO_KN=9.80665;
+const materials=[
+{id:"inter",group:"舗装構成",name:"透水性インター",tf:2.1},
+{id:"coarse",group:"舗装構成",name:"粗粒度アスコン",tf:2.3},
+{id:"asphalt",group:"舗装構成",name:"アスコン安定処理",tf:2.3},
+{id:"sand",group:"路盤",name:"湿潤砂",tf:2.0},
+{id:"spbase",group:"路盤",name:"SP",tf:1.0},
+{id:"frost",group:"路盤",name:"凍上抑制層",tf:2.0},
+{id:"backfill",group:"路盤",name:"埋め戻し材",tf:1.9},
+{id:"concrete",group:"床版",name:"床コンクリート",tf:2.3},
+{id:"spfill",group:"埋戻し",name:"SP",tf:2.0}
+];
+let nextLayerId=3;
+let layerRows=[{id:1,material:"inter",gamma:2.1*TF_TO_KN,h:.06},{id:2,material:"sand",gamma:2*TF_TO_KN,h:.02}];
+function materialById(id){return materials.find(m=>m.id===id)||materials[0];}
+function renderLayerEditor(){
+ const host=$("layerEditor"), groups=[...new Set(materials.map(m=>m.group))];
+ host.innerHTML=layerRows.map((r,i)=>{
+  const opts=groups.map(g=>'<optgroup label="'+g+'">'+materials.filter(m=>m.group===g).map(m=>'<option value="'+m.id+'" '+(r.material===m.id?'selected':'')+'>'+m.name+'（規定 '+fmt(m.tf*TF_TO_KN)+' kN/m³）</option>').join('')+'</optgroup>').join('');
+  return '<div class="layer-row" data-id="'+r.id+'" style="display:grid;grid-template-columns:minmax(150px,2fr) minmax(130px,1fr) minmax(100px,1fr) auto;gap:8px;align-items:end;padding:10px;background:#f7f9fc;border:1px solid #e2e9f0;border-radius:9px;margin-top:8px">'+
+  '<div class="field"><label>'+(i+1)+'層目：材料</label><select class="layer-material">'+opts+'</select></div>'+
+  '<div class="field"><label>単位体積重量 γ（kN/m³）</label><input class="layer-gamma" type="number" min="0" step="0.01" value="'+r.gamma.toFixed(3)+'"></div>'+
+  '<div class="field"><label>厚さ h（mm）</label><input class="layer-thickness" type="number" min="0" step="1" value="'+Math.round(r.h*1000)+'"></div>'+
+  '<div class="actions" style="margin:0;gap:4px"><button type="button" class="secondary move-up" title="上へ">↑</button><button type="button" class="secondary move-down" title="下へ">↓</button><button type="button" class="secondary delete-layer">削除</button></div></div>';
+ }).join('');
+}
 function selectedLayers(){
- const key=$("composition").value;
- let a=[];
- if(key==="epsbase")a=[{name:"透水性インター",g:20.6,h:.06},{name:"湿潤砂",g:19.6,h:.02}];
- if(key==="turf75")a=[{name:"エコロベースターフ",g:10,h:.075}];
- if(key==="turf150")a=[{name:"エコロベースターフ",g:10,h:.15}];
- if(key==="custom")a=[{name:"任意層",g:n("customGamma"),h:n("customH")}];
- if($("slab").value==="yes")a.unshift({name:"コンクリート床版",g:23,h:n("slabH")});
+ const a=layerRows.map(r=>({name:materialById(r.material).name,g:Number(r.gamma),h:Number(r.h)})).filter(x=>x.h>0);
+ if($("slab").value==="yes")a.unshift({name:"床コンクリート（床版）",g:23,h:n("slabH")});
  return a;
+}
+function handleLayerEditor(e){
+ const row=e.target.closest(".layer-row");if(!row)return;
+ const id=Number(row.dataset.id),idx=layerRows.findIndex(x=>x.id===id);if(idx<0)return;
+ if(e.target.classList.contains("layer-material")){
+  const m=materialById(e.target.value);layerRows[idx].material=m.id;layerRows[idx].gamma=m.tf*TF_TO_KN;renderLayerEditor();refresh();
+ }else if(e.target.classList.contains("layer-gamma")){
+  layerRows[idx].gamma=Math.max(0,Number(e.target.value)||0);refresh();
+ }else if(e.target.classList.contains("layer-thickness")){
+  layerRows[idx].h=Math.max(0,Number(e.target.value)||0)/1000;refresh();
+ }else if(e.target.classList.contains("delete-layer")){
+  layerRows.splice(idx,1);renderLayerEditor();refresh();
+ }else if(e.target.classList.contains("move-up")&&idx>0){
+  [layerRows[idx-1],layerRows[idx]]=[layerRows[idx],layerRows[idx-1]];renderLayerEditor();refresh();
+ }else if(e.target.classList.contains("move-down")&&idx<layerRows.length-1){
+  [layerRows[idx+1],layerRows[idx]]=[layerRows[idx],layerRows[idx+1]];renderLayerEditor();refresh();
+ }
 }
 function loadValue(){
  const k=$("load").value;
@@ -102,7 +138,6 @@ function updateVisibility(){
  document.querySelectorAll(".eps-only").forEach(e=>e.classList.toggle("hidden",turf));
  document.querySelectorAll(".turf-only").forEach(e=>e.classList.toggle("hidden",!turf));
  document.querySelectorAll(".manual-only").forEach(e=>e.classList.toggle("hidden",$("load").value!=="manual"));
- document.querySelectorAll(".custom-only").forEach(e=>e.classList.toggle("hidden",$("composition").value!=="custom"));
  document.querySelectorAll(".eps-only.note").forEach(e=>e.classList.toggle("hidden",turf));
  document.querySelectorAll(".turf-only.note").forEach(e=>e.classList.toggle("hidden",!turf));
  $("depthPreset").disabled=turf;
@@ -110,39 +145,36 @@ function updateVisibility(){
  $("short").disabled=turf;
 }
 function makeDiagram(){
- const turf=$("target").value==="turf";
- const allLayers=selectedLayers();
- const layers=allLayers.filter(x=>x.name!=="コンクリート床版");
- const slab=$("slab").value==="yes";
- const angle=slab?45:30;
- const targetName=turf?"ターフ・地盤":"EPS・SP部材";
- const topLabel=layers.map(x=>x.name).join("＋")||"上部層";
- const slabH=slab?n("slabH"):0;
- const layerH=layers.reduce((s,x)=>s+x.h,0);
- const totalH=Math.max(.12,Math.min(.45,layerH));
- const yTop=108, yTarget=208+Math.min(50,totalH*130);
- const layerColor=turf?"#8dbb73":"#b9c6d3";
- const materialColor=turf?"#78a66a":"#e4b66c";
- let svg='<svg viewBox="0 0 680 360" role="img" aria-label="車輪荷重が上部層を通じて対象部材へ分散する断面図">';
- svg+='<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#2878b8" stroke-width="1.4"/></marker></defs>';
- svg+='<rect x="0" y="0" width="680" height="360" rx="8" fill="#f8fafc"/>';
- svg+='<rect x="58" y="74" width="564" height="12" rx="3" fill="#586574"/><text x="340" y="58" text-anchor="middle" font-size="15" fill="#405267">車両の輪荷重</text>';
- svg+='<rect x="285" y="27" width="110" height="38" rx="8" fill="#34495e"/><rect x="300" y="65" width="80" height="9" rx="3" fill="#273849"/>';
- svg+='<path d="M340 76 L340 112" stroke="#2878b8" stroke-width="4" marker-end="url(#arr)" class="flowline"/>';
- if(slab){svg+='<rect x="58" y="112" width="564" height="28" fill="#aeb8c2" stroke="#7b8794"/><text x="340" y="131" text-anchor="middle" font-size="13" fill="#25364a">コンクリート床版（'+fmt(slabH*1000)+' mm）</text>';}
- const y1=slab?140:112, y2=y1+Math.max(28,Math.min(70,layerH*180));
- svg+='<rect x="58" y="'+y1+'" width="564" height="'+(y2-y1)+'" fill="'+layerColor+'" stroke="#7c8b99"/>';
- svg+='<text x="340" y="'+(y1+(y2-y1)/2+5)+'" text-anchor="middle" font-size="14" fill="#26384a">'+topLabel+'</text>';
- svg+='<path d="M310 '+y1+' L235 '+y2+' M370 '+y1+' L445 '+y2+'" stroke="#2878b8" stroke-width="2.5" fill="none" stroke-dasharray="7 5" class="flowline"/>';
- svg+='<path d="M340 '+y1+' L340 '+(y2+24)+'" stroke="#2878b8" stroke-width="4" marker-end="url(#arr)" class="flowline"/>';
- svg+='<rect x="58" y="'+y2+'" width="564" height="'+(360-y2-30)+'" fill="'+materialColor+'" stroke="#9a865f"/>';
- svg+='<text x="340" y="'+(y2+55)+'" text-anchor="middle" font-size="17" font-weight="700" fill="#26384a">'+targetName+'</text>';
- svg+='<text x="340" y="'+(y2+80)+'" text-anchor="middle" font-size="13" fill="#34495e">照査位置：'+(turf?"ターフ下面":"部材上面・内部")+'</text>';
- svg+='<path d="M235 '+(y2+18)+' L185 '+(y2+18)+' M445 '+(y2+18)+' L495 '+(y2+18)+'" stroke="#2878b8" stroke-width="2" class="pulse"/>';
- svg+='<text x="72" y="335" font-size="12" fill="#607286">分散角 θ = '+angle+'°</text><text x="608" y="335" text-anchor="end" font-size="12" fill="#607286">模式図</text>';
- svg+='</svg>';
+ const turf=$("target").value==="turf", layers=selectedLayers(), slab=$("slab").value==="yes";
+ const theta=slab?45:30, P=loadValue().p, B=n("width"), L=n("length"), H=layers.reduce((v,x)=>v+x.h,0);
+ const angle=theta*Math.PI/180, spreadL=L+2*H*Math.tan(angle), spreadB=B+2*H*Math.tan(angle);
+ const y0=88, yTarget=278, scale=Math.min(125,170/Math.max(H,.001));
+ const xCenter=340, topHalf=Math.max(12,Math.min(65,L*110)), bottomHalf=Math.max(topHalf,Math.min(245,spreadL*110));
+ let svg='<svg viewBox="0 0 680 390" role="img" aria-label="舗装各層と輪荷重の分散モデル図"><defs><marker id="arr" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#2878b8" stroke-width="1.4"/></marker></defs><rect width="680" height="390" rx="8" fill="#f8fafc"/>';
+ svg+='<text x="340" y="24" text-anchor="middle" font-size="14" fill="#405267">活荷重モデル図（断面模式図）</text>';
+ svg+='<rect x="'+(xCenter-topHalf)+'" y="42" width="'+(2*topHalf)+'" height="24" rx="4" fill="#34495e"/><text x="340" y="58" text-anchor="middle" font-size="12" fill="#fff">輪荷重 P = '+fmt(P)+' kN</text>';
+ svg+='<path d="M340 67 L340 82" stroke="#2878b8" stroke-width="3" marker-end="url(#arr)"/>';
+ let y=y0, totalPx=0; const totalH=layers.reduce((v,x)=>v+x.h,0);
+ const drawHeight=Math.min(185,Math.max(22,totalH*scale));
+ layers.forEach((layer,i)=>{
+  const hpx=totalH>0?drawHeight*layer.h/totalH:0;
+  if(hpx<=0)return;
+  const color=layer.name.includes("コンクリート")?"#aeb8c2":(i%2===0?"#d8c39c":"#b8c9d8");
+  svg+='<rect x="58" y="'+y.toFixed(1)+'" width="564" height="'+hpx.toFixed(1)+'" fill="'+color+'" stroke="#8291a0"/>';
+  svg+='<text x="340" y="'+(y+hpx/2+4).toFixed(1)+'" text-anchor="middle" font-size="12" fill="#273849">'+layer.name+'　'+Math.round(layer.h*1000)+' mm</text>';
+  y+=hpx;totalPx+=hpx;
+ });
+ const bottomY=y0+drawHeight, half0=topHalf, half1=bottomHalf;
+ svg+='<path d="M'+(340-half0)+' '+y0+' L'+(340-half1)+' '+bottomY+' M'+(340+half0)+' '+y0+' L'+(340+half1)+' '+bottomY+'" fill="none" stroke="#2878b8" stroke-width="2.5" stroke-dasharray="7 5"/>';
+ svg+='<path d="M340 '+(bottomY+4)+' L340 '+(bottomY+24)+'" stroke="#2878b8" stroke-width="3" marker-end="url(#arr)"/>';
+ svg+='<rect x="58" y="'+(bottomY+25)+'" width="564" height="'+Math.max(50,360-bottomY)+'" fill="'+(turf?"#9bbd83":"#d6b77e")+'" stroke="#8b795c"/>';
+ svg+='<text x="340" y="'+(bottomY+57)+'" text-anchor="middle" font-size="16" font-weight="700" fill="#26384a">'+(turf?"ターフ・地盤":"EPS・SP部材")+'（照査対象）</text>';
+ svg+='<text x="340" y="'+(bottomY+80)+'" text-anchor="middle" font-size="12" fill="#34495e">分散角 θ = '+theta+'°　／　EPS内部 θ′ = 30°</text>';
+ svg+='<text x="70" y="378" font-size="12" fill="#607286">B = '+fmt(B)+' m　 L = '+fmt(L)+' m　舗装厚 Z = '+fmt(H)+' m</text>';
+ svg+='<text x="610" y="378" text-anchor="end" font-size="12" fill="#607286">下端の分散幅：B '+fmt(spreadB)+' m / L '+fmt(spreadL)+' m</text></svg>';
  $("diagram").innerHTML=svg;
- $("diagramText").innerHTML="<strong>今回の条件：</strong><br>"+targetName+"を照査します。<br>上部層："+topLabel+"<br>床版："+(slab?"あり（分散角45°）":"なし（分散角30°）")+"<br><br>荷重は上部層を通過する間に左右へ広がります。部材に届く荷重を計算し、許容値と比較します。";
+ const names=layers.map(x=>x.name+" "+Math.round(x.h*1000)+"mm").join(" → ")||"なし";
+ $("diagramText").innerHTML="<strong>今回の計算条件：</strong><br>輪荷重 P："+fmt(P)+" kN<br>衝撃係数 i："+fmt(n("impact"))+"<br>舗装・土層："+names+"<br>合計厚 Z："+fmt(H)+" m<br>分散角 θ："+theta+"°<br><br>図の分散線は、入力した合計厚と分散角から計算した幅に連動します。";
 }
 function calculate(){
  const turf=$("target").value==="turf";
@@ -204,11 +236,14 @@ function calculate(){
  $("resultRows").innerHTML=rows.map(r=>'<tr><td>'+r.name+'</td><td>'+fmt(r.over)+'</td><td>'+fmt(r.live)+'</td><td>'+fmt(r.total)+'</td><td>'+(r.ok?'<span class="ok">適合</span>':'<span class="ng">超過</span>')+'</td></tr>').join("");
  makeDiagram();
 }
-let lastTarget=$("target").value;
-function refresh(){if($("target").value!==lastTarget){$("composition").value=$("target").value==="turf"?"turf75":"epsbase";lastTarget=$("target").value;}updateVisibility();makeDiagram();calculate();}
-["target","load","composition","slab","gradeRule","short","depthPreset","impact","width","length","slabH","customGamma","customH","manualP","soilQa"].forEach(id=>$(id).addEventListener("change",refresh));
+function refresh(){updateVisibility();makeDiagram();calculate();}
+["target","load","slab","gradeRule","short","depthPreset","impact","width","length","slabH","manualP","soilQa"].forEach(id=>$(id).addEventListener("change",refresh));
+$("layerEditor").addEventListener("change",handleLayerEditor);
+$("layerEditor").addEventListener("click",handleLayerEditor);
+$("addLayer").addEventListener("click",()=>{layerRows.push({id:nextLayerId++,material:"sand",gamma:2*TF_TO_KN,h:0});renderLayerEditor();refresh();});
 $("calculate").addEventListener("click",calculate);
 $("print").addEventListener("click",()=>window.print());
+renderLayerEditor();
 refresh();
 </script>
 </body></html>
