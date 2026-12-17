@@ -76,7 +76,7 @@ function factorsFor(phi){if(phi<0||phi>50)throw Error("φは0～50°で入力し
 function allowableSoil(l){let f=factorsFor(l.phi),a=1.3,b=.4;if(l.shape==="strip"){a=1;b=.5;}if(l.shape==="circular"){a=1.3;b=.3;}if(l.shape==="rectangular"){a=1+.3*l.fb/l.fl;b=.5-.1*l.fb/l.fl;}
  let qu=a*l.c*f.nc+b*l.g1*l.fb*f.ng+l.g2*l.df*f.nq;return {qa:qu/l.F,qu,f,a,b};}
 function calc(){
- let P=load(),impact=num("impact"),B0=num("width"),L0=num("length"),spreadB=B0,spreadL=L0,depth=0,dead=0,rows=[],allPass=true,maxS=0,minA=Infinity,summary=[];
+ let P=load(),impact=num("impact"),B0=num("width"),L0=num("length"),spreadB=B0,spreadL=L0,depth=0,dead=0,rows=[],allPass=true,tested=0,maxS=0,minA=Infinity,summary=[];
  let active=layers.filter(l=>l.h>0);
  if(!(B0>0&&L0>0&&Number.isFinite(P)&&P>=0)){ $("summary").textContent="荷重・接地寸法を確認してください。";return;}
  const slabH=$("slab").value==="yes"?num("slabH")/1000:0;
@@ -84,7 +84,7 @@ function calc(){
  for(let l of active){
   let m=materials.find(x=>x.id===l.mat),localAngle=rad(l.angle),topDepth=depth;
   let area=spreadB*spreadL,live=P*(1+impact)/area,over=dead;
-  let checks=[{z:0,label:"上面"}];if(l.depth>0&&l.depth<l.h)checks.push({z:l.depth/1000,label:"任意深さ"});
+  let checks=[{z:0,label:"上面"}];if(l.depth>0&&l.depth<=l.h)checks.push({z:l.depth/1000,label:"任意深さ"});
   let allow=0,gradeName="—";
   if(m.type==="soil"){try{allow=allowableSoil(l).qa;}catch(e){summary.push("土壌層："+e.message);}}
   if(m.type==="other")allow=l.allow;
@@ -100,7 +100,7 @@ function calc(){
    if(m.type==="eps"){let eligible=grades.filter(g=>l.gradeRule==="all"||!(l.gradeRule==="normal"&&g.n==="D-30")&&!(l.gradeRule==="noDX"&&g.n==="DX-24")&&!(l.gradeRule==="both"&&(g.n==="DX-24"||g.n==="D-30")));let g=eligible.find(g=>stress<=g.a*num("short"));rowGrade=g?g.n:"グレード不足";rowAllow=(g?g.a:eligible[eligible.length-1].a)*num("short");pass=!!g;}
    else if(m.type==="other"&&rowAllow<=0){pass=null;}
    else pass=stress<=rowAllow;
-   if(pass===false)allPass=false;if(pass!==null){maxS=Math.max(maxS,stress);minA=Math.min(minA,rowAllow);}
+   if(pass===false)allPass=false;if(pass!==null){tested++;maxS=Math.max(maxS,stress);minA=Math.min(minA,rowAllow);}
    rows.push({name:l.mat==="slab"?"床版":m.name,position:c.label,depth:topDepth*1000+c.z*1000,over:sDead,live:sLive,stress,allow:rowAllow,pass,grade:rowGrade});
   }
   spreadB+=2*l.h*Math.tan(localAngle);spreadL+=2*l.h*Math.tan(localAngle);
@@ -108,8 +108,8 @@ function calc(){
  }
  $("results").innerHTML=rows.map(r=>'<tr><td>'+r.name+'・'+r.position+'</td><td>'+fmt(r.depth)+'</td><td>'+fmt(r.over)+'</td><td>'+fmt(r.live)+'</td><td><b>'+fmt(r.stress)+'</b></td><td>'+ (r.allow>0?fmt(r.allow):"未設定")+'</td><td>'+(r.pass===null?'<span>許容値未設定</span>':r.pass?'<span class="ok">適合</span>':'<span class="ng">超過</span>')+'</td><td>'+r.grade+'</td></tr>').join("");
  $("maxStress").textContent=rows.length?fmt(maxS)+" kN/m²":"—";$("minAllow").textContent=Number.isFinite(minA)?fmt(minA)+" kN/m²":"—";
- $("overall").innerHTML=allPass?'<span class="ok">適合</span>':'<span class="ng">要確認</span>';
- $("summary").innerHTML=summary.join("<br>")+(allPass?"設定された許容値を満たしています。":"許容値を超える照査位置があります。")+"<br>照査位置："+rows.length+"箇所。許容値未設定の材料は判定対象外です。";
+ $("overall").innerHTML=tested===0?"未照査":allPass?'<span class="ok">適合</span>':'<span class="ng">要確認</span>';
+ $("summary").innerHTML=summary.join("<br>")+(tested===0?"比較可能な許容値が設定されていません。":allPass?"設定された許容値を満たしています。":"許容値を超える照査位置があります。")+"<br>照査位置："+rows.length+"箇所。許容値未設定の材料は判定対象外です。";
  $("formula").innerHTML="各層上面の分散幅：B＝"+fmt(spreadB)+" m、L＝"+fmt(spreadL)+" m（最下層下面）<br>土壌の許容支持力度：qa＝qu／F。基礎幅・基礎長は各土壌層に入力した固定値を使用します。EPSは層ごとに各照査位置の応力を確認し、必要グレードを個別選定します。";
  draw(active);
 }
