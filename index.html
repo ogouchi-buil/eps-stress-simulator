@@ -64,7 +64,7 @@ function calculate(){
  const ls=layers(),H=ls.reduce((s,x)=>s+x.h,0),dead=ls.reduce((s,x)=>s+x.g*x.h,0),rect=$("model").value==="rect";
  const P=num("loadP"),impact=num("impact"),B=num("width"),L=num("length"),th=num("angle")*Math.PI/180,th2=num("targetAngle")*Math.PI/180;
  let b0=NaN,l0=NaN,topLive;
- if(rect){b0=B+2*H*Math.tan(th);l0=L+2*H*Math.tan(th);topLive=P*(1+impact)/(b0*l0)}else topLive=num("pressure");
+ if(rect){b0=Math.round((B+2*H*Math.tan(th))*1000)/1000;l0=Math.round((L+2*H*Math.tan(th))*1000)/1000;topLive=P*(1+impact)/(b0*l0)}else topLive=num("pressure");
  const type=$("targetType").value;
  const baseRows=[];
  [1,2,3].forEach(i=>{const z=num("z"+i);let live;if(rect){const bb=b0+2*z*Math.tan(th2),ll=l0+2*z*Math.tan(th2);live=P*(1+impact)/(bb*ll)}else live=num("pressure");baseRows.push({z,live})});
