@@ -41,8 +41,8 @@
 </section>
 <section class="panel"><h2>4. 発生応力度・照査結果</h2><p class="note">評価深さは対象部材の上端からの深さです。EPS・土壌とも同じ荷重分散計算から発生応力度を求めます。</p>
 <table><thead><tr><th>測点</th><th>深さ z (m)</th><th>上載応力</th><th>荷重応力</th><th>合計応力</th><th>許容値照査</th></tr></thead><tbody>
-<tr><td>①</td><td><input id="z1" type="number" min="0" step="0.01" value="0"></td><td id="dead1">—</td><td id="live1">—</td><td id="total1">—</td><td id="check1">—</td></tr>
-<tr><td>②</td><td><input id="z2" type="number" min="0" step="0.01" value="0.075"></td><td id="dead2">—</td><td id="live2">—</td><td id="total2">—</td><td id="check2">—</td></tr>
+<tr><td>①</td><td><input id="z1" type="number" min="0" step="0.01" value="0.15"></td><td id="dead1">—</td><td id="live1">—</td><td id="total1">—</td><td id="check1">—</td></tr>
+<tr><td>②</td><td><input id="z2" type="number" min="0" step="0.01" value="0.15"></td><td id="dead2">—</td><td id="live2">—</td><td id="total2">—</td><td id="check2">—</td></tr>
 <tr><td>③</td><td><input id="z3" type="number" min="0" step="0.01" value="0.15"></td><td id="dead3">—</td><td id="live3">—</td><td id="total3">—</td><td id="check3">—</td></tr>
 </tbody></table><div class="result" id="summary">条件を入力すると計算結果を表示します。</div></section>
 <section class="panel"><h2>5. 入力条件の意味</h2><table><thead><tr><th>入力項目</th><th>主に影響する計算</th></tr></thead><tbody>
@@ -58,7 +58,7 @@ const epsGrades=[["D-12",20,.12],["D-16",35,.16],["D-20",50,.20],["DX-24",60,.24
 const initialLayers=[["エコロベースターフ",10,0.15]];
 function addLayer(name="",gamma=0,h=0){const tr=document.createElement("tr");tr.innerHTML='<td><input class="lname" aria-label="層名称"></td><td><input class="lgamma" type="number" min="0" step="0.01"></td><td><input class="lh" type="number" min="0" step="0.001"></td><td><button type="button" class="secondary remove">削除</button></td>';tr.querySelector(".lname").value=name;tr.querySelector(".lgamma").value=gamma;tr.querySelector(".lh").value=h;tr.querySelectorAll("input").forEach(x=>x.addEventListener("input",calculate));tr.querySelector(".remove").addEventListener("click",()=>{tr.remove();calculate()});$("layers").appendChild(tr);calculate()}
 function layers(){return [...$("layers").querySelectorAll("tr")].map(r=>({g:Number(r.querySelector(".lgamma").value)||0,h:Number(r.querySelector(".lh").value)||0}))}
-function setTarget(){const t=$("targetType").value;$("epsFields").classList.toggle("hidden",t!=="eps");$("soilFields").classList.toggle("hidden",t!=="soil");$("customFields").classList.toggle("hidden",t!=="custom");if(t==="eps"&&$("material").value==="対象部材")$("material").value="EPS";if(t==="soil"&&$("material").value==="EPS")$("material").value="エコロベースターフ";calculate()}
+let lastTargetType=$("targetType").value;\nfunction setTarget(){const t=$("targetType").value;if(t!==lastTargetType){const depths=t==="soil"?[0,0.075,0.15]:t==="eps"?[0.15,0.15,0.15]:null;if(depths)depths.forEach((v,i)=>$("z"+(i+1)).value=v);lastTargetType=t;}$("epsFields").classList.toggle("hidden",t!=="eps");$("soilFields").classList.toggle("hidden",t!=="soil");$("customFields").classList.toggle("hidden",t!=="custom");if(t==="eps"&&$("material").value==="対象部材")$("material").value="EPS";if(t==="soil"&&$("material").value==="EPS")$("material").value="エコロベースターフ";calculate()}
 function typeForAngle(){return $("targetType").value}
 function toggleModel(){const r=$("model").value==="rect";document.querySelectorAll(".rect").forEach(e=>e.classList.toggle("hidden",!r));document.querySelectorAll(".uniform").forEach(e=>e.classList.toggle("hidden",r));calculate()}
 function calculate(){
