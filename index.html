@@ -108,7 +108,7 @@ const materials=[
 {id:"turf",name:"ターフ",tf:1.0},{id:"other",name:"その他",tf:null}
 ];
 let nextLayerId=3;
-let layerRows=[{id:1,material:"inter",customName:"",gamma:2.1*TF_TO_KN,h:.06},{id:2,material:"sand",customName:"",gamma:2*TF_TO_KN,h:.02}];
+let layerRows=[{id:1,material:"inter",customName:"",gamma:2.1*TF_TO_KN,h:.06,angle:30},{id:2,material:"sand",customName:"",gamma:2*TF_TO_KN,h:.02,angle:30}];
 function materialById(id){return materials.find(m=>m.id===id)||materials[0];}
 function layerName(r){return materialById(r.material).name;}
 function renderLayerEditor(){
@@ -118,7 +118,7 @@ function renderLayerEditor(){
  dl.innerHTML=materials.map(m=>'<option value="'+m.name+'">').join("");
  host.innerHTML=layerRows.map((r,i)=>{
   const shownName=materialById(r.material).name;
-  return '<div class="layer-row" data-id="'+r.id+'" style="display:grid;grid-template-columns:minmax(125px,1.25fr) minmax(110px,1fr) minmax(78px,.7fr) auto;gap:8px;align-items:end;padding:10px;background:#f7f9fc;border:1px solid #e2e9f0;border-radius:9px;margin-top:8px">'+
+  return '<div class="layer-row" data-id="'+r.id+'" style="display:grid;grid-template-columns:minmax(115px,1.15fr) minmax(95px,1fr) minmax(75px,.7fr) minmax(70px,.65fr) auto;gap:8px;align-items:end;padding:10px;background:#f7f9fc;border:1px solid #e2e9f0;border-radius:9px;margin-top:8px">'+
   '<div class="field"><label>'+(i+1)+'層目：材料</label><select class="layer-material"><option value="inter" '+(r.material==="inter"?'selected':'')+'>透水性インター</option><option value="coarse" '+(r.material==="coarse"?'selected':'')+'>粗粒度アスコン</option><option value="asphalt" '+(r.material==="asphalt"?'selected':'')+'>アスコン安定処理</option><option value="sand" '+(r.material==="sand"?'selected':'')+'>湿潤砂</option><option value="frost" '+(r.material==="frost"?'selected':'')+'>凍上抑制層</option><option value="backfill" '+(r.material==="backfill"?'selected':'')+'>埋め戻し材</option><option value="concrete" '+(r.material==="concrete"?'selected':'')+'>床コンクリート</option><option value="sp" '+(r.material==="sp"?'selected':'')+'>SP</option><option value="turf" '+(r.material==="turf"?'selected':'')+'>ターフ</option><option value="other" '+(r.material==="other"?'selected':'')+'>その他</option></select></div>'+
   '<div class="field"><label>単位体積重量 γ（kN/m³）</label><input class="layer-gamma" type="number" min="0" step="0.01" value="'+r.gamma.toFixed(3)+'"></div>'+
   '<div class="field"><label>厚さ h（mm）</label><input class="layer-thickness" type="number" min="0" step="1" value="'+Math.round(r.h*1000)+'"></div>'+
@@ -126,8 +126,8 @@ function renderLayerEditor(){
  }).join('');
 }
 function selectedLayers(){
- const a=layerRows.map(r=>({name:layerName(r),g:Number(r.gamma),h:Number(r.h)})).filter(x=>x.h>0);
- if($("slab").value==="yes")a.unshift({name:"床コンクリート（床版）",g:23,h:n("slabH")});
+ const a=layerRows.map(r=>({name:layerName(r),g:Number(r.gamma),h:Number(r.h),angle:Number(r.angle)})).filter(x=>x.h>0);
+ if($("slab").value==="yes")a.unshift({name:"床コンクリート（床版）",g:23,h:n("slabH"),angle:45});
  return a;
 }
 function handleLayerEditor(e){
@@ -140,6 +140,8 @@ function handleLayerEditor(e){
   layerRows[idx].gamma=Math.max(0,Number(e.target.value)||0);refresh();
  }else if((e.type==="input"||e.type==="change")&&e.target.classList.contains("layer-thickness")){
   layerRows[idx].h=Math.max(0,Number(e.target.value)||0)/1000;refresh();
+ }else if((e.type==="input"||e.type==="change")&&e.target.classList.contains("layer-angle")){
+  layerRows[idx].angle=Math.max(0,Math.min(89,Number(e.target.value)||0));refresh();
  }else if(e.target.classList.contains("delete-layer")){
   layerRows.splice(idx,1);renderLayerEditor();refresh();
  }else if(e.target.classList.contains("move-up")&&idx>0){
@@ -169,7 +171,7 @@ function updateVisibility(){
 function makeDiagram(){
  const turf=$("target").value==="turf", layers=selectedLayers(), slab=$("slab").value==="yes";
  const theta=slab?45:30, P=loadValue().p, B=n("width"), L=n("length"), H=layers.reduce((v,x)=>v+x.h,0);
- const angle=theta*Math.PI/180, spreadL=L+2*H*Math.tan(angle), spreadB=B+2*H*Math.tan(angle);
+ const spread=layers.reduce((s,layer)=>({B:s.B+2*layer.h*Math.tan((layer.angle??theta)*Math.PI/180),L:s.L+2*layer.h*Math.tan((layer.angle??theta)*Math.PI/180)}),{B,L}); const spreadB=spread.B,spreadL=spread.L;
  const y0=76, xCenter=340, topHalf=Math.max(12,Math.min(65,L*110)), bottomHalf=Math.max(topHalf,Math.min(245,spreadL*110));
  const targetHeight=turf?120:175;
  let svg='<svg viewBox="0 0 680 420" role="img" aria-label="舗装各層と輪荷重の分散モデル図"><defs><marker id="arr" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#111" stroke-width="1.4"/></marker></defs><rect width="680" height="360" rx="8" fill="#fff"/>';
@@ -209,7 +211,7 @@ function makeDiagram(){
  svg+='<text x="610" y="405" text-anchor="end" font-size="12" fill="#111">下端の分散幅：B '+fmt(spreadB)+' m / L '+fmt(spreadL)+' m</text></svg>';
  $("diagram").innerHTML=svg;
  const names=layers.map(x=>x.name+" "+Math.round(x.h*1000)+"mm").join(" → ")||"なし";
- $("diagramText").innerHTML="<strong>今回の計算条件：</strong><br>輪荷重 P："+fmt(P)+" kN<br>衝撃係数 i："+fmt(n("impact"))+"<br>舗装・土層："+names+"<br>合計厚 Z："+fmt(H)+" m<br>分散角 θ："+theta+"°<br><br>図は入力した舗装・土層の厚さを反映し、照査対象の表示厚さとのバランスを調整した模式図です。";
+ $("diagramText").innerHTML="<strong>今回の計算条件：</strong><br>輪荷重 P："+fmt(P)+" kN<br>衝撃係数 i："+fmt(n("impact"))+"<br>舗装・土層："+names+"<br>合計厚 Z："+fmt(H)+" m<br>各層の分散角："+layers.map(x=>x.name+" "+(x.angle??theta)+"°").join(" ／ ")<br><br>図は入力した舗装・土層の厚さを反映し、照査対象の表示厚さとのバランスを調整した模式図です。";
 }
 function calculate(){
  const turf=$("target").value==="turf";
@@ -219,8 +221,9 @@ function calculate(){
  const theta=($("slab").value==="yes"?45:30)*Math.PI/180;
  const thetaEPS=20*Math.PI/180;
  const P=loadValue().p, impact=n("impact"), B=n("width"), L=n("length");
- const bw=Math.round((B+2*H*Math.tan(theta))*1000)/1000;
- const ll=Math.round((L+2*H*Math.tan(theta))*1000)/1000;
+ const spread=layers.reduce((s,layer)=>({B:s.B+2*layer.h*Math.tan((layer.angle??30)*Math.PI/180),L:s.L+2*layer.h*Math.tan((layer.angle??30)*Math.PI/180)}),{B,L});
+ const bw=Math.round(spread.B*1000)/1000;
+ const ll=Math.round(spread.L*1000)/1000;
  if(!(bw>0&&ll>0&&B>0&&L>0)){ $("summary").textContent="入力条件を確認してください。";return;}
  const topLive=P*(1+impact)/(bw*ll);
  let rows=[],allowable=0,pass=false,maxStress=0,grade=null,summary="";
@@ -286,7 +289,7 @@ function refresh(){updateVisibility();makeDiagram();calculate();}
 $("layerEditor").addEventListener("change",handleLayerEditor);
 
 $("layerEditor").addEventListener("click",e=>{if(e.target.closest("button"))handleLayerEditor(e);});
-$("addLayer").addEventListener("click",()=>{layerRows.push({id:nextLayerId++,material:"sand",customName:"",gamma:1*TF_TO_KN,h:0});renderLayerEditor();refresh();});
+$("addLayer").addEventListener("click",()=>{layerRows.push({id:nextLayerId++,material:"sand",customName:"",gamma:1*TF_TO_KN,h:0,angle:30});renderLayerEditor();refresh();});
 
 $("print").addEventListener("click",()=>window.print());
 renderLayerEditor();
