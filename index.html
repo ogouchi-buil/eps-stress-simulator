@@ -168,13 +168,25 @@ function makeDiagram(){
  svg+='<path d="M'+(340-half0)+' '+y0+' L'+(340-half1)+' '+bottomY+' M'+(340+half0)+' '+y0+' L'+(340+half1)+' '+bottomY+'" fill="none" stroke="#2878b8" stroke-width="2.5" stroke-dasharray="7 5"/>';
  svg+='<path d="M340 '+(bottomY+4)+' L340 '+(bottomY+24)+'" stroke="#2878b8" stroke-width="3" marker-end="url(#arr)"/>';
  svg+='<rect x="58" y="'+(bottomY+25)+'" width="564" height="'+Math.max(50,360-bottomY)+'" fill="'+(turf?"#9bbd83":"#d6b77e")+'" stroke="#8b795c"/>';
+ if(!turf){
+  const depths=$("depthPreset").value==="shallow"?[.05,.1]:$("depthPreset").value==="deep"?[.15,.3]:[.08,.2];
+  const epsAngle=30*Math.PI/180;
+  depths.forEach((z,i)=>{
+   const yy=bottomY+25+z*250;
+   const bz=spreadB+2*z*Math.tan(epsAngle), lz=spreadL+2*z*Math.tan(epsAngle);
+   if(yy<375){
+    svg+='<line x1="72" y1="'+yy+'" x2="608" y2="'+yy+'" stroke="#8b6535" stroke-width="1.5" stroke-dasharray="4 4"/>';
+    svg+='<text x="82" y="'+(yy-4)+'" font-size="10" fill="#57452d">内部'+(i+1)+' Z′='+Math.round(z*1000)+'mm　B='+fmt(bz)+'m / L='+fmt(lz)+'m</text>';
+   }
+  });
+ }
  svg+='<text x="340" y="'+(bottomY+57)+'" text-anchor="middle" font-size="16" font-weight="700" fill="#26384a">'+(turf?"ターフ・地盤":"EPS・SP部材")+'（照査対象）</text>';
  svg+='<text x="340" y="'+(bottomY+80)+'" text-anchor="middle" font-size="12" fill="#34495e">分散角 θ = '+theta+'°　／　EPS内部 θ′ = 30°</text>';
  svg+='<text x="70" y="378" font-size="12" fill="#607286">B = '+fmt(B)+' m　 L = '+fmt(L)+' m　舗装厚 Z = '+fmt(H)+' m</text>';
  svg+='<text x="610" y="378" text-anchor="end" font-size="12" fill="#607286">下端の分散幅：B '+fmt(spreadB)+' m / L '+fmt(spreadL)+' m</text></svg>';
  $("diagram").innerHTML=svg;
  const names=layers.map(x=>x.name+" "+Math.round(x.h*1000)+"mm").join(" → ")||"なし";
- $("diagramText").innerHTML="<strong>今回の計算条件：</strong><br>輪荷重 P："+fmt(P)+" kN<br>衝撃係数 i："+fmt(n("impact"))+"<br>舗装・土層："+names+"<br>合計厚 Z："+fmt(H)+" m<br>分散角 θ："+theta+"°<br><br>図の分散線は、入力した合計厚と分散角から計算した幅に連動します。";
+ $("diagramText").innerHTML="<strong>今回の計算条件：</strong><br>輪荷重 P："+fmt(P)+" kN<br>衝撃係数 i："+fmt(n("impact"))+"<br>舗装・土層："+names+"<br>合計厚 Z："+fmt(H)+" m<br>分散角 θ："+theta+"°<br><br>図の分散線は、入力した合計厚と分散角から計算した幅に連動します。EPSでは内部確認深さごとの分散幅も表示します。";
 }
 function calculate(){
  const turf=$("target").value==="turf";
