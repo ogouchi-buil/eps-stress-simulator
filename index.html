@@ -80,7 +80,7 @@ function calculate(){
    const gamma=type==="soil"?num("gamma1"):num("targetUnitWeight");
    rows=baseRows.map(r=>({...r,over:dead+gamma*r.z,total:dead+gamma*r.z+r.live}));maxStress=Math.max(...rows.map(r=>r.total));
    if(type==="soil"){
-     const term1=num("alpha")*num("cohesion")*num("Nc"),term2=num("beta")*num("gamma1")*num("footingB")*num("Ngamma"),term3=num("gamma2")*num("Df")*num("Nq"),qu=term1+term2+term3;allowable=qu/2;pass=allowable>=maxStress;
+     const term1=num("alpha")*num("cohesion")*num("Nc"),term2=num("beta")*num("gamma1")*num("footingB")*num("Ngamma"),term3=num("gamma2")*num("Df")*num("Nq"),qu=term1+term2+term3;allowable=qu*2/3;pass=allowable>=maxStress;
      $("soilResult").innerHTML='第1項：'+fmt(term1)+' + 第2項：'+fmt(term2)+' + 第3項：'+fmt(term3)+' = <strong>極限支持力度 '+fmt(qu)+' kN/m²</strong><br>許容支持力度 qa = '+fmt(allowable)+' kN/m²';
      $("summary").innerHTML='許容支持力度：<strong>'+fmt(allowable)+' kN/m²</strong> ／ 最大発生応力度：<strong>'+fmt(maxStress)+' kN/m²</strong> ／ '+(pass?'<span class="pass">適合（発生応力度 ≤ 許容支持力度）</span>':'<span class="fail">超過（発生応力度 ＞ 許容支持力度）</span>');
    }else{allowable=num("allowable")*num("customFactor");pass=allowable>0?maxStress<=allowable:null;$("summary").textContent="最大発生応力度："+fmt(maxStress)+" kN/m² ／ 許容応力度："+(allowable>0?fmt(allowable)+" kN/m²":"未設定")}
