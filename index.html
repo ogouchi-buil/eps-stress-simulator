@@ -15,7 +15,7 @@
 <div class="field"><label>床版厚さ（mm）</label><input id="slabH" type="number" value="100" min="0" step="1"></div>
 <div class="field"><label>EPS短期許容値の倍率</label><select id="short"><option value="1">1.0倍</option><option value="1.5">1.5倍</option></select></div>
 </div><p class="hint">輪荷重はT-20通常＝20tf×0.4、T-20特殊＝20tf×0.35、T-25＝100kNを初期値とします。</p></section>
-<section class="panel"><div class="two"><div><h2>2. 舗装・土層の構成と照査設定</h2><p class="hint">上から下の順に層を設定します。各層の上面は自動照査し、必要に応じて層内の任意深さを追加できます。分散角は層ごとに変更可能です。</p><div id="layers"></div><div class="actions"><button id="add">＋ 層を追加</button></div></div>
+<section class="panel"><div class="two"><div><h2>2. 舗装・土層の構成と照査設定</h2><p class="hint">上から下の順に層を設定します。各層の上面は自動照査し、必要に応じて層内の任意深さを追加できます。分散角は層ごとに変更可能です。</p><div class="field" style="max-width:320px;margin:8px 0 12px"><label>単位体積重量の設定条件</label><select id="weightBasis"><option value="compact">90％締固め</option><option value="pf18">pF1.8</option></select><span class="hint">製品の初期値を切り替えます。各層の単位体積重量は手動で変更できます。</span></div><div id="layers"></div><div class="actions"><button id="add">＋ 層を追加</button></div></div>
 <div><h2>断面モデル図</h2><div id="diagram" class="diagram"></div><div id="diagramInfo" class="hint"></div></div></div></section>
 <section class="panel"><h2>3. 照査結果</h2><div class="results"><div class="metric"><small>最大発生応力度</small><strong id="maxStress">—</strong></div><div class="metric"><small>最小許容値</small><strong id="minAllow">—</strong></div><div class="metric"><small>全体判定</small><strong id="overall">—</strong></div></div><div class="status" id="summary">入力条件を変更すると自動計算します。</div>
 <table><thead><tr><th>層・照査位置</th><th>深さ（mm）</th><th>上載応力</th><th>輪荷重応力</th><th>発生応力度</th><th>許容値</th><th>判定</th><th>EPS選定</th></tr></thead><tbody id="results"></tbody></table></section>
@@ -27,19 +27,22 @@ const materials=[
 {id:"pave",name:"透水性インター",type:"other",gamma:2.1*TF,allow:0},
 {id:"coarse",name:"粗粒度アスコン",type:"other",gamma:2.3*TF,allow:0},
 {id:"asphalt",name:"アスコン安定処理",type:"other",gamma:2.3*TF,allow:0},
-{id:"sand",name:"湿潤砂",type:"soil",gamma:2*TF},
-{id:"frost",name:"凍上抑制層",type:"soil",gamma:2*TF},
-{id:"backfill",name:"埋め戻し材",type:"soil",gamma:1.9*TF},
+{id:"sand",name:"湿潤砂",type:"other",gamma:2*TF,allow:0,checkable:false},
+{id:"frost",name:"凍上抑制層",type:"other",gamma:2*TF,allow:0,checkable:false},
+{id:"backfill",name:"埋め戻し材",type:"other",gamma:1.9*TF,allow:0,checkable:false},
 {id:"concrete",name:"床コンクリート",type:"other",gamma:2.3*TF,allow:0},
-{id:"sp",name:"SP",type:"other",gamma:1*TF,allow:0},
-{id:"turf",name:"ターフ",type:"soil",gamma:1*TF},
-{id:"eps",name:"EPS",type:"eps",gamma:.12*TF},
-{id:"other",name:"その他",type:"other",gamma:0,allow:0}
+{id:"ca",name:"CAプラス",type:"soil",gamma:9.11,checkable:true},
+{id:"neox",name:"ネオX",type:"soil",gamma:10.19,checkable:true},
+{id:"sp",name:"SP",type:"soil",gamma:9.8,checkable:true},
+{id:"turf",name:"ターフ",type:"soil",gamma:9.7,checkable:true},
+{id:"eps",name:"EPS",type:"eps",gamma:.12*TF,checkable:true},
+{id:"other",name:"その他",type:"other",gamma:0,allow:0,checkable:false}
 ];
 const factors=[{p:0,nc:5.3,ng:0,nq:1},{p:5,nc:5.3,ng:0,nq:1.4},{p:10,nc:5.3,ng:0,nq:1.9},{p:15,nc:6.5,ng:1.2,nq:2.7},{p:20,nc:7.9,ng:2,nq:3.9},{p:25,nc:9.9,ng:3.3,nq:5.6},{p:28,nc:11.4,ng:4.4,nq:7.1},{p:32,nc:20.9,ng:10.6,nq:14.1},{p:36,nc:42.2,ng:30.5,nq:31.6},{p:40,nc:95.7,ng:114,nq:81.2},{p:45,nc:172.3,ng:325.8,nq:173.3},{p:50,nc:347.1,ng:1073.4,nq:414.7}];
 const grades=[{n:"D-12",a:20,g:.12},{n:"D-16",a:35,g:.16},{n:"D-20",a:50,g:.20},{n:"DX-24",a:60,g:.24},{n:"D-25",a:70,g:.25},{n:"D-30",a:90,g:.30},{n:"DX-24H",a:100,g:.265},{n:"DX-29",a:140,g:.29},{n:"DX-35",a:200,g:.35}];
 let seq=3, layers=[newLayer(1,"pave",60),newLayer(2,"sand",20)];
-function newLayer(id,mat,h){let m=materials.find(x=>x.id===mat);return {id,mat,h,gamma:m.gamma,angle:mat==="eps"?20:30,depth:0,c:20.5,phi:36.8,g1:9.7,g2:9.7,fb:1,fl:1,df:0,F:1.5,shape:"square",allow:100,gradeRule:"normal"};}
+function productGamma(mat,basis){const v={ca:{compact:11.28,pf18:9.11},sp:{compact:12.30,pf18:9.80},neox:{compact:10.10,pf18:10.19},turf:{compact:13.70,pf18:9.70}};return v[mat]?.[basis]??materials.find(x=>x.id===mat)?.gamma??0;}
+function newLayer(id,mat,h){let m=materials.find(x=>x.id===mat),basis=$("weightBasis")?.value||"compact",d=({ca:{c:0,phi:30.7},sp:{c:70,phi:32.8},turf:{c:20.5,phi:36.8},neox:{c:null,phi:null}})[mat]||{c:0,phi:0},g=productGamma(mat,basis);return {id,mat,h,gamma:g,angle:mat==="eps"?20:30,depth:0,c:d.c,phi:d.phi,g1:g,g2:g,fb:1,fl:1,df:0,F:1.5,shape:"square",allow:100,gradeRule:"normal"};}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function render(){
  $("layers").innerHTML=layers.map((l,i)=>{
@@ -47,8 +50,8 @@ function render(){
   const matOptions=materials.map(x=>`<option value="${x.id}" ${x.id===l.mat?"selected":""}>${x.name}</option>`).join("");
   let detail=`<div class="field"><label>追加照査深さ（層上面から mm・0なら上面のみ）</label><input class="depth" type="number" min="0" value="${iv(l.depth)}"></div>`;
   if(soil) detail+=`
-   <div class="field"><label>粘着力 c（kN/m²）</label><input class="c" type="number" min="0" step=".1" value="${iv(l.c)}"></div>
-   <div class="field"><label>内部摩擦角 φ（°）</label><input class="phi" type="number" min="0" max="50" step=".1" value="${iv(l.phi)}"></div>
+   <div class="field"><label>粘着力 c（kN/m²）</label><input class="c" type="number" min="0" step=".1" value="${l.c===null?"":iv(l.c)}"></div>
+   <div class="field"><label>内部摩擦角 φ（°）</label><input class="phi" type="number" min="0" max="50" step=".1" value="${l.phi===null?"":iv(l.phi)}"></div>
    <div class="field"><label>基礎幅 B（m）</label><input class="fb" type="number" min=".001" step=".01" value="${iv(l.fb)}"></div>
    <div class="field"><label>基礎長 L（m）</label><input class="fl" type="number" min=".001" step=".01" value="${iv(l.fl)}"></div>
    <div class="field"><label>基礎底面下 γ1（kN/m³）</label><input class="g1" type="number" min="0" step=".1" value="${iv(l.g1)}"></div>
@@ -68,7 +71,7 @@ function render(){
    </div><div class="layer-details"><h3>照査位置・許容値</h3>${detail}</div></div>`;
  }).join("");
 }
-function readLayer(el,l){const get=(c,old)=>{let e=el.querySelector("."+c);return e?Number(e.value):old;};l.mat=el.querySelector(".mat").value;l.h=get("h",l.h);l.gamma=get("gamma",l.gamma);l.angle=get("angle",l.angle);l.depth=get("depth",l.depth);
+function readLayer(el,l){const get=(c,old)=>{let e=el.querySelector("."+c);return e?(e.value.trim()===""?null:Number(e.value)):old;};l.mat=el.querySelector(".mat").value;l.h=get("h",l.h);l.gamma=get("gamma",l.gamma);l.angle=get("angle",l.angle);l.depth=get("depth",l.depth);
  ["c","phi","fb","fl","g1","g2","df","F","allow"].forEach(k=>l[k]=get(k,l[k]));let sh=el.querySelector(".shape");if(sh)l.shape=sh.value;let gr=el.querySelector(".gradeRule");if(gr)l.gradeRule=gr.value;
 }
 function load(){let k=$("load").value;return k==="t20n"?20*.4*TF:k==="t20s"?20*.35*TF:k==="t25"?100:num("manualP");}
@@ -87,7 +90,7 @@ function calc(){
   let checks=[{z:0,label:"上面"}];
   if(l.depth>0&&l.depth<=l.h)checks.push({z:l.depth/1000,label:"任意深さ"});
   let allow=0,gradeName="—";
-  if(m.type==="soil"){try{allow=allowableSoil(l).qa;}catch(e){summary.push("土壌層："+e.message);}}
+  if(m.type==="soil"){if(Number.isFinite(l.c)&&Number.isFinite(l.phi)){try{allow=allowableSoil(l).qa;}catch(e){summary.push(m.name+"："+e.message);}}else{summary.push(m.name+"：粘着力 c・内部摩擦角 φ の入力データがないため、許容支持力度は未算定です。");}}
   if(m.type==="other")allow=l.allow;
   if(m.type==="eps"){
    const eligible=grades.filter(g=>l.gradeRule==="all"||!(l.gradeRule==="normal"&&g.n==="D-30")&&!(l.gradeRule==="noDX"&&g.n==="DX-24")&&!(l.gradeRule==="both"&&(g.n==="DX-24"||g.n==="D-30")));
@@ -95,13 +98,14 @@ function calc(){
    const chosen=eligible.find(g=>required<=g.a*num("short"));gradeName=chosen?chosen.n:"グレード不足";allow=(chosen?chosen.a:eligible[eligible.length-1].a)*num("short");
   }
   for(let ch of checks){
+   if(!m.checkable)continue;
    const b=spreadB+2*ch.z*Math.tan(localAngle),ll=spreadL+2*ch.z*Math.tan(localAngle);
    const sDead=over+l.gamma*ch.z,sLive=P*(1+impact)/(b*ll),stress=sDead+sLive;
    let rowAllow=allow,rowGrade=gradeName,pass=true;
    if(m.type==="eps"){
     const eligible=grades.filter(g=>l.gradeRule==="all"||!(l.gradeRule==="normal"&&g.n==="D-30")&&!(l.gradeRule==="noDX"&&g.n==="DX-24")&&!(l.gradeRule==="both"&&(g.n==="DX-24"||g.n==="D-30")));
     const g=eligible.find(g=>stress<=g.a*num("short"));rowGrade=g?g.n:"グレード不足";rowAllow=(g?g.a:eligible[eligible.length-1].a)*num("short");pass=!!g;
-   }else if(m.type==="other"&&rowAllow<=0){pass=null;}else pass=stress<=rowAllow;
+   }else if(m.type==="soil"&&!(Number.isFinite(l.c)&&Number.isFinite(l.phi))){pass=null;rowAllow=0;}else if(m.type==="other"&&rowAllow<=0){pass=null;}else pass=stress<=rowAllow;
    if(pass===false)allPass=false;
    if(pass!==null){tested++;maxS=Math.max(maxS,stress);minA=Math.min(minA,rowAllow);}
    rows.push({name:l.mat==="slab"?"床版":m.name,position:ch.label,depth:topDepth*1000+ch.z*1000,over:sDead,live:sLive,stress,allow:rowAllow,pass,grade:rowGrade});
@@ -117,54 +121,28 @@ function calc(){
  draw(active,B0);
 }
 function draw(active,B0){
- const center=300,boxLeft=105,boxRight=495,top=58,availableH=238;
- const totalH=active.reduce((s,l)=>s+l.h,0);
- let maxWidth=B0;
- for(const l of active)maxWidth+=2*(l.h/1000)*Math.tan(rad(l.angle));
- // 横・縦とも同じ縮尺（px/mm）にし、図上の角度と入力角度を一致させる
- const scale=Math.min(350/Math.max(maxWidth*1000,.001),availableH/Math.max(totalH,1));
- const pxW=w=>w*1000*scale;
- let y=top,curB=B0;
- let svg='<svg viewBox="0 0 600 360" role="img" aria-label="四角形の層枠内に、数値と同じ角度の荷重分散線を表示した断面図">';
- svg+='<defs><clipPath id="layerClip"><rect x="'+boxLeft+'" y="'+top+'" width="'+(boxRight-boxLeft)+'" height="'+availableH+'"/></clipPath></defs>';
- svg+='<text x="300" y="18" text-anchor="middle" font-size="13">層構成・荷重分散（模式図）</text>';
- // 輪荷重は下向き矢印のみで表示
- svg+='<g stroke="#111" stroke-width="2" fill="none"><line x1="285" y1="25" x2="285" y2="48"/><path d="M279 41 L285 49 L291 41"/><line x1="300" y1="25" x2="300" y2="48"/><path d="M294 41 L300 49 L306 41"/><line x1="315" y1="25" x2="315" y2="48"/><path d="M309 41 L315 49 L321 41"/></g>';
- // 外枠は常に固定の長方形
- svg+='<rect x="'+boxLeft+'" y="'+top+'" width="'+(boxRight-boxLeft)+'" height="'+availableH+'" fill="white" stroke="#111" stroke-width="2"/>';
- svg+='<g clip-path="url(#layerClip)">';
- for(let i=0;i<active.length;i++){
-  const l=active[i],hM=l.h/1000,hh=l.h*scale;
-  const nextB=curB+2*hM*Math.tan(rad(l.angle));
-  const bottom=y+hh;
-  const x1=center-pxW(curB)/2,x2=center+pxW(curB)/2;
-  const nx1=center-pxW(nextB)/2,nx2=center+pxW(nextB)/2;
-  // 各層の分散線。横・縦の縮尺が同一なので鉛直線との角度が入力θと一致する
-  svg+='<line x1="'+x1+'" y1="'+y+'" x2="'+nx1+'" y2="'+bottom+'" stroke="#111" stroke-width="1.6"/>';
-  svg+='<line x1="'+x2+'" y1="'+y+'" x2="'+nx2+'" y2="'+bottom+'" stroke="#111" stroke-width="1.6"/>';
-  if(i>0)svg+='<line x1="'+boxLeft+'" y1="'+y+'" x2="'+boxRight+'" y2="'+y+'" stroke="#111" stroke-width="1"/>';
-  const name=l.mat==="slab"?"床版":materials.find(m=>m.id===l.mat)?.name||"";
-  const label=name+"："+Number(l.h).toLocaleString("ja-JP",{maximumFractionDigits:2})+" mm / θ "+Number(l.angle).toLocaleString("ja-JP")+"°";
-  // 薄い層でも文字が枠外に出ないよう、ラベルは層中央付近に配置
-  if(hh>=12)svg+='<text x="300" y="'+(y+hh/2+4)+'" text-anchor="middle" font-size="11" fill="#111">'+esc(label)+'</text>';
-  if(l.depth>0&&l.depth<=l.h){
-   const cy=y+l.depth*scale;
-   svg+='<line x1="'+boxLeft+'" y1="'+cy+'" x2="'+boxRight+'" y2="'+cy+'" stroke="#555" stroke-dasharray="4 3"/>';
-   svg+='<path d="M300 '+(cy-5)+' l5 5 -5 5 -5 -5 Z" fill="white" stroke="#111"/>';
-   svg+='<text x="'+(boxRight-5)+'" y="'+(cy-5)+'" text-anchor="end" font-size="10">追加照査 '+Number(l.depth).toLocaleString("ja-JP",{maximumFractionDigits:2})+' mm</text>';
-  }
-  y=bottom;curB=nextB;
- }
- svg+='</g>';
- svg+='<text x="300" y="320" text-anchor="middle" font-size="11">分散線の角度は鉛直線を基準に表示</text><text x="300" y="339" text-anchor="middle" font-size="10">輪荷重：下向き矢印 ／ 外枠：固定長方形</text></svg>';
- $("diagram").innerHTML=svg;
- $("diagramInfo").textContent="横・縦を同一縮尺で表示するため、図中の分散線と鉛直線の角度が入力した分散角に一致します。外枠は常に長方形です。";
+ const center=300,boxLeft=105,boxRight=495,top=58,bottomMargin=48,totalH=active.reduce((s,l)=>s+l.h,0);
+ let maxWidth=B0;for(const l of active)maxWidth+=2*(l.h/1000)*Math.tan(rad(l.angle));
+ const scale=Math.min(350/Math.max(maxWidth*1000,.001),300/Math.max(totalH,1)),pxW=w=>w*1000*scale,frameH=totalH*scale;
+ let y=top,curB=B0,svg='<svg viewBox="0 0 600 '+(top+frameH+bottomMargin)+'" role="img" aria-label="層厚に応じた断面図と荷重分散線">';
+ svg+='<text x="300" y="18" text-anchor="middle" font-size="13">層構成・荷重分散（模式図）</text><g stroke="#111" stroke-width="2" fill="none"><line x1="285" y1="25" x2="285" y2="48"/><path d="M279 41 L285 49 L291 41"/><line x1="300" y1="25" x2="300" y2="48"/><path d="M294 41 L300 49 L306 41"/><line x1="315" y1="25" x2="315" y2="48"/><path d="M309 41 L315 49 L321 41"/></g>';
+ svg+='<rect x="'+boxLeft+'" y="'+top+'" width="'+(boxRight-boxLeft)+'" height="'+frameH+'" fill="white" stroke="#111" stroke-width="2"/>';
+ for(let i=0;i<active.length;i++){const l=active[i],hM=l.h/1000,hh=l.h*scale,nextB=curB+2*hM*Math.tan(rad(l.angle)),bottom=y+hh,x1=center-pxW(curB)/2,x2=center+pxW(curB)/2,nx1=center-pxW(nextB)/2,nx2=center+pxW(nextB)/2;
+ svg+='<line x1="'+x1+'" y1="'+y+'" x2="'+nx1+'" y2="'+bottom+'" stroke="#111" stroke-width="1.6"/><line x1="'+x2+'" y1="'+y+'" x2="'+nx2+'" y2="'+bottom+'" stroke="#111" stroke-width="1.6"/>';
+ if(i>0)svg+='<line x1="'+boxLeft+'" y1="'+y+'" x2="'+boxRight+'" y2="'+y+'" stroke="#111"/>';
+ const name=l.mat==="slab"?"床版":materials.find(m=>m.id===l.mat)?.name||"",label=name+"："+Number(l.h).toLocaleString("ja-JP",{maximumFractionDigits:2})+" mm / θ "+Number(l.angle).toLocaleString("ja-JP")+"°";
+ if(hh>=12)svg+='<text x="300" y="'+(y+hh/2+4)+'" text-anchor="middle" font-size="11" fill="#111">'+esc(label)+'</text>';
+ if(l.depth>0&&l.depth<=l.h){const cy=y+l.depth*scale;svg+='<line x1="'+boxLeft+'" y1="'+cy+'" x2="'+boxRight+'" y2="'+cy+'" stroke="#555" stroke-dasharray="4 3"/><text x="'+(boxRight-5)+'" y="'+(cy-5)+'" text-anchor="end" font-size="10">追加照査 '+Number(l.depth).toLocaleString("ja-JP")+' mm</text>';}
+ y=bottom;curB=nextB;}
+ svg+='<text x="300" y="'+(top+frameH+18)+'" text-anchor="middle" font-size="11">分散線の角度は鉛直線を基準に表示</text><text x="300" y="'+(top+frameH+34)+'" text-anchor="middle" font-size="10">輪荷重：下向き矢印 ／ 外枠高さ：層厚合計に比例</text></svg>';
+ $("diagram").innerHTML=svg;$("diagramInfo").textContent="外枠の高さは各層厚の合計に比例します。横・縦は同一縮尺のため、分散線の角度は入力値と一致します。";
 }
 function refresh(){ $("manualWrap").classList.toggle("hidden",$("load").value!=="manual");calc();}
 $("layers").addEventListener("input",e=>{let el=e.target.closest(".layer");if(!el)return;let l=layers.find(x=>x.id===Number(el.dataset.id));if(l){readLayer(el,l);refresh();}});
 $("layers").addEventListener("change",e=>{let el=e.target.closest(".layer");if(!el)return;let l=layers.find(x=>x.id===Number(el.dataset.id));if(!l)return;if(e.target.classList.contains("mat")){let m=materials.find(x=>x.id===e.target.value);l.mat=m.id;l.gamma=m.gamma;l.angle=m.type==="eps"?20:30;render();refresh();}else{readLayer(el,l);refresh();}});
 $("layers").addEventListener("click",e=>{let el=e.target.closest(".layer");if(!el)return;let i=layers.findIndex(x=>x.id===Number(el.dataset.id));if(e.target.classList.contains("del"))layers.splice(i,1);else if(e.target.classList.contains("up")&&i>0)[layers[i-1],layers[i]]=[layers[i],layers[i-1]];else if(e.target.classList.contains("down")&&i<layers.length-1)[layers[i+1],layers[i]]=[layers[i],layers[i+1]];else return;render();refresh();});
 $("add").addEventListener("click",()=>{layers.push(newLayer(seq++,"turf",75));render();refresh();});
+$("weightBasis").addEventListener("change",()=>{for(const l of layers){if(["ca","sp","neox","turf"].includes(l.mat)){l.gamma=productGamma(l.mat,$("weightBasis").value);l.g1=l.gamma;l.g2=l.gamma;}}render();refresh();});
 ["load","manualP","impact","width","length","slab","slabH","short"].forEach(id=>{ $(id).addEventListener("input",refresh);$(id).addEventListener("change",refresh);});
 render();refresh();
 </script></body></html>
