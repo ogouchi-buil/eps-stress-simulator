@@ -100,8 +100,8 @@ function calc(){
    const chosen=eligible.find(g=>required<=g.a*num("short"));gradeName=chosen?chosen.n:"グレード不足";allow=(chosen?chosen.a:eligible[eligible.length-1].a)*num("short");
   }
   for(let ch of checks){
-   if(!m.checkable)continue;
    const b=spreadB+2*ch.z*Math.tan(localAngle),ll=spreadL+2*ch.z*Math.tan(localAngle);
+   if(!m.checkable){const sd=over+l.gamma*ch.z,sl=P*(1+impact)/(b*ll);rows.push({name:displayName(l),position:"照査対象外",depth:topDepth*1000+ch.z*1000,over:sd,live:sl,stress:sd+sl,allow:0,pass:null,grade:"—"});continue;}
    const sDead=over+l.gamma*ch.z,sLive=P*(1+impact)/(b*ll),stress=sDead+sLive;
    let rowAllow=allow,rowGrade=gradeName,pass=true;
    if(m.type==="eps"){
@@ -115,7 +115,7 @@ function calc(){
   spreadB+=2*hM*Math.tan(localAngle);spreadL+=2*hM*Math.tan(localAngle);
   dead+=l.gamma*hM;depth+=hM;
  }
- $("results").innerHTML=rows.map(r=>'<tr><td>'+r.name+'・'+r.position+'</td><td>'+fmt(r.depth)+'</td><td>'+fmt(r.over)+'</td><td>'+fmt(r.live)+'</td><td><b>'+fmt(r.stress)+'</b></td><td>'+ (r.allow>0?fmt(r.allow):"未設定")+'</td><td>'+(r.pass===null?'<span>許容値未設定</span>':r.pass?'<span class="ok">適合</span>':'<span class="ng">超過</span>')+'</td><td>'+r.grade+'</td></tr>').join("");
+ $("results").innerHTML=rows.map(r=>'<tr><td>'+esc(r.name)+'・'+r.position+'</td><td>'+fmt(r.depth)+'</td><td>'+fmt(r.over)+'</td><td>'+fmt(r.live)+'</td><td><b>'+fmt(r.stress)+'</b></td><td>'+ (r.allow>0?fmt(r.allow):"—")+'</td><td>'+(r.pass===null?'<span>照査対象外／許容値未設定</span>':r.pass?'<span class="ok">適合</span>':'<span class="ng">超過</span>')+'</td><td>'+r.grade+'</td></tr>').join("");
  $("maxStress").textContent=rows.length?fmt(maxS)+" kN/m²":"—";$("minAllow").textContent=Number.isFinite(minA)?fmt(minA)+" kN/m²":"—";
  $("overall").innerHTML=tested===0?"未照査":allPass?'<span class="ok">適合</span>':'<span class="ng">要確認</span>';
  $("summary").innerHTML=summary.join("<br>")+(tested===0?"比較可能な許容値が設定されていません。":allPass?"設定された許容値を満たしています。":"許容値を超える照査位置があります。")+"<br>照査位置："+rows.length+"箇所。許容値未設定の材料は判定対象外です。";
