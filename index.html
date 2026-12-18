@@ -41,8 +41,9 @@ const materials=[
 const factors=[{p:0,nc:5.3,ng:0,nq:1},{p:5,nc:5.3,ng:0,nq:1.4},{p:10,nc:5.3,ng:0,nq:1.9},{p:15,nc:6.5,ng:1.2,nq:2.7},{p:20,nc:7.9,ng:2,nq:3.9},{p:25,nc:9.9,ng:3.3,nq:5.6},{p:28,nc:11.4,ng:4.4,nq:7.1},{p:32,nc:20.9,ng:10.6,nq:14.1},{p:36,nc:42.2,ng:30.5,nq:31.6},{p:40,nc:95.7,ng:114,nq:81.2},{p:45,nc:172.3,ng:325.8,nq:173.3},{p:50,nc:347.1,ng:1073.4,nq:414.7}];
 const grades=[{n:"D-12",a:20,g:.12},{n:"D-16",a:35,g:.16},{n:"D-20",a:50,g:.20},{n:"DX-24",a:60,g:.24},{n:"D-25",a:70,g:.25},{n:"D-30",a:90,g:.30},{n:"DX-24H",a:100,g:.265},{n:"DX-29",a:140,g:.29},{n:"DX-35",a:200,g:.35}];
 let seq=3, layers=[newLayer(1,"pave",60),newLayer(2,"sand",20)];
-function productGamma(mat,basis){const v={ca:{compact:11.28,pf18:9.11},sp:{compact:12.30,pf18:9.80},neox:{compact:10.10,pf18:10.19},turf:{compact:13.70,pf18:9.70}};return v[mat]?.[basis]??materials.find(x=>x.id===mat)?.gamma??0;}
-function newLayer(id,mat,h){let m=materials.find(x=>x.id===mat),basis=$("weightBasis")?.value||"compact",d=({ca:{c:0,phi:30.7},sp:{c:70,phi:32.8},turf:{c:20.5,phi:36.8},neox:{c:null,phi:null}})[mat]||{c:0,phi:0},g=productGamma(mat,basis);return {id,mat,h,gamma:g,angle:mat==="eps"?20:30,depth:0,c:d.c,phi:d.phi,g1:g,g2:g,fb:1,fl:1,df:0,F:1.5,shape:"square",allow:100,gradeRule:"normal"};}
+function productGamma(mat){return materials.find(x=>x.id===mat)?.gamma??0;}
+function displayName(l){return l.mat==="other"?(l.customName?.trim()||"その他"):(l.mat==="slab"?"床版":materials.find(m=>m.id===l.mat)?.name||"");}
+function newLayer(id,mat,h){let d=({ca:{c:0,phi:30.7},sp:{c:70,phi:32.8},turf:{c:20.5,phi:36.8},neox:{c:null,phi:null}})[mat]||{c:0,phi:0},g=productGamma(mat);return {id,mat,h,gamma:g,angle:mat==="eps"?20:30,depth:0,customName:"",c:d.c,phi:d.phi,g1:g,g2:g,fb:1,fl:1,df:0,F:1.5,shape:"square",allow:100,gradeRule:"normal"};}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function render(){
  $("layers").innerHTML=layers.map((l,i)=>{
