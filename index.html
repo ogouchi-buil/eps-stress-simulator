@@ -33,9 +33,9 @@ const materials=[
 {id:"concrete",name:"床コンクリート",type:"other",gamma:2.3*TF,allow:0},
 {id:"ca",name:"CAプラス",type:"soil",gamma:9.11,checkable:true},
 {id:"neox",name:"ネオX",type:"soil",gamma:10.19,checkable:true},
+{id:"eps",name:"EPS",type:"eps",gamma:.12*TF,checkable:true},
 {id:"sp",name:"SP",type:"soil",gamma:9.8,checkable:true},
 {id:"turf",name:"ターフ",type:"soil",gamma:9.7,checkable:true},
-{id:"eps",name:"EPS",type:"eps",gamma:.12*TF,checkable:true},
 {id:"other",name:"その他",type:"other",gamma:0,allow:0,checkable:false}
 ];
 const factors=[{p:0,nc:5.3,ng:0,nq:1},{p:5,nc:5.3,ng:0,nq:1.4},{p:10,nc:5.3,ng:0,nq:1.9},{p:15,nc:6.5,ng:1.2,nq:2.7},{p:20,nc:7.9,ng:2,nq:3.9},{p:25,nc:9.9,ng:3.3,nq:5.6},{p:28,nc:11.4,ng:4.4,nq:7.1},{p:32,nc:20.9,ng:10.6,nq:14.1},{p:36,nc:42.2,ng:30.5,nq:31.6},{p:40,nc:95.7,ng:114,nq:81.2},{p:45,nc:172.3,ng:325.8,nq:173.3},{p:50,nc:347.1,ng:1073.4,nq:414.7}];
@@ -139,7 +139,7 @@ function draw(active,B0){
 }
 function refresh(){ $("manualWrap").classList.toggle("hidden",$("load").value!=="manual");calc();}
 $("layers").addEventListener("input",e=>{let el=e.target.closest(".layer");if(!el)return;let l=layers.find(x=>x.id===Number(el.dataset.id));if(l){readLayer(el,l);refresh();}});
-$("layers").addEventListener("change",e=>{let el=e.target.closest(".layer");if(!el)return;let l=layers.find(x=>x.id===Number(el.dataset.id));if(!l)return;if(e.target.classList.contains("mat")){let m=materials.find(x=>x.id===e.target.value);l.mat=m.id;l.gamma=m.gamma;l.angle=m.type==="eps"?20:30;render();refresh();}else{readLayer(el,l);refresh();}});
+$("layers").addEventListener("change",e=>{let el=e.target.closest(".layer");if(!el)return;let l=layers.find(x=>x.id===Number(el.dataset.id));if(!l)return;if(e.target.classList.contains("mat")){let m=materials.find(x=>x.id===e.target.value);l.mat=m.id;l.gamma=productGamma(m.id,$("weightBasis").value);l.angle=m.type==="eps"?20:30;if(["ca","sp","neox","turf"].includes(m.id)){l.g1=l.gamma;l.g2=l.gamma;let d=({ca:{c:0,phi:30.7},sp:{c:70,phi:32.8},turf:{c:20.5,phi:36.8},neox:{c:null,phi:null}})[m.id];l.c=d.c;l.phi=d.phi;}render();refresh();}else{readLayer(el,l);refresh();}});
 $("layers").addEventListener("click",e=>{let el=e.target.closest(".layer");if(!el)return;let i=layers.findIndex(x=>x.id===Number(el.dataset.id));if(e.target.classList.contains("del"))layers.splice(i,1);else if(e.target.classList.contains("up")&&i>0)[layers[i-1],layers[i]]=[layers[i],layers[i-1]];else if(e.target.classList.contains("down")&&i<layers.length-1)[layers[i+1],layers[i]]=[layers[i],layers[i+1]];else return;render();refresh();});
 $("add").addEventListener("click",()=>{layers.push(newLayer(seq++,"turf",75));render();refresh();});
 $("weightBasis").addEventListener("change",()=>{for(const l of layers){if(["ca","sp","neox","turf"].includes(l.mat)){l.gamma=productGamma(l.mat,$("weightBasis").value);l.g1=l.gamma;l.g2=l.gamma;}}render();refresh();});
