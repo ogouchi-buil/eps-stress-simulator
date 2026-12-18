@@ -60,7 +60,7 @@ function render(){
    <div class="field"><label>基礎形状</label><select class="shape"><option value="square" ${l.shape==="square"?"selected":""}>正方形</option><option value="strip" ${l.shape==="strip"?"selected":""}>帯状</option><option value="circular" ${l.shape==="circular"?"selected":""}>円形</option><option value="rectangular" ${l.shape==="rectangular"?"selected":""}>長方形</option></select></div>
    <div class="field"><label>安全率 F</label><input class="F" type="number" min=".01" step=".1" value="${iv(l.F)}"></div>`;
   else if(eps) detail+=`<div class="field"><label>EPSグレード制約</label><select class="gradeRule"><option value="normal" ${l.gradeRule==="normal"?"selected":""}>D-30を除外</option><option value="all">全グレード可</option><option value="noDX">DX-24を除外</option><option value="both">DX-24・D-30除外</option></select></div>`;
-  else detail+=`<div class="field"><label>許容応力度（kN/m²）</label><input class="allow" type="number" min="0" step=".1" value="${iv(l.allow)}"></div>`;
+  else detail+=`<p class="hint" style="grid-column:1/-1">照査対象外の材料です。自重と荷重分散には反映し、許容値との比較は行いません。</p>`;
   return `<div class="layer" data-id="${l.id}">
    <div class="layer-head">
     <div class="field"><label>${i+1}層目・材料</label><select class="mat">${matOptions}</select></div>
